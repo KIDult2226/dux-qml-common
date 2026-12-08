@@ -373,8 +373,13 @@ FocusScope {
                 anchors.fill: parent
                 anchors.rightMargin: drawer.width
 
+                HoverHandler {
+                    id: paneHover
+                }
+
                 MouseArea {
                     anchors.fill: parent
+                    enabled: paneHover.hovered
                     onPressed: mouse => {
                         const point = mapToItem(viewBody, mouse.x, mouse.y);
                         viewBody.beginBand(point.x, point.y, mouse.modifiers);
