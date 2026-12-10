@@ -396,24 +396,30 @@ FocusScope {
                     }
                 }
 
-                Timer {
-                    id: paneTouchReenable
-                    interval: 700
-                    onTriggered: paneTouch.enabled = true
+                // Touch presses inside the body belong to the row handlers.
+                // Stand down for the gesture and re-arm on release: a timer
+                // could re-enable this mid-press, and a disabled TapHandler
+                // never sees that release.
+                PointHandler {
+                    id: paneTouchGate
+
+                    acceptedDevices: PointerDevice.TouchScreen
+                    onActiveChanged: {
+                        if (!active)
+                            paneTouch.enabled = true;
+                    }
                 }
 
                 TapHandler {
                     id: paneTouch
                     acceptedDevices: PointerDevice.TouchScreen
-                    longPressThreshold: 500
+                    longPressThreshold: 0.5
                     onPressedChanged: {
                         const local = viewBody.mapFromItem(paneBackground, point.position.x, point.position.y);
-                        if (pressed && viewBody.contains(local)) {
-                            enabled = false;
-                            paneTouchReenable.restart();
-                        }
+                        if (pressed && viewBody.contains(local))
+                            paneTouch.enabled = false;
                     }
-                    onLongPressed: point => {
+                    onLongPressed: {
                         const local = viewBody.mapFromItem(paneBackground, point.position.x, point.position.y);
                         if (viewBody.contains(local))
                             return;

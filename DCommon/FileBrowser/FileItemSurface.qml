@@ -110,7 +110,7 @@ StyledButton {
         acceptedDevices: PointerDevice.TouchScreen
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         enabled: !surface.renaming
-        longPressThreshold: 500
+        longPressThreshold: 0.5
 
         onPressedChanged: {
             if (pressed) {

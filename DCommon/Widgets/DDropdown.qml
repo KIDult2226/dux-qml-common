@@ -105,6 +105,13 @@ FocusScope {
         return fzfFinder.find(searchQuery).map(r => r.item);
     }
 
+    property string typeaheadQuery: ""
+    Timer {
+        id: typeaheadTimer
+        interval: 600
+        onTriggered: root.typeaheadQuery = ""
+    }
+
     onMenuOpenChanged: {
         if (!menuOpen)
             transientSurfaceTracker?.setActive(root, false, null);
@@ -236,6 +243,29 @@ FocusScope {
         commitOption(filteredOptions[selectedIndex]);
     }
 
+    function jumpToTypedItem(text) {
+        if (root.enableFuzzySearch || !text || text.length === 0)
+            return;
+
+        root.typeaheadQuery += text;
+        typeaheadTimer.restart();
+
+        const index = root.optionKeys.findIndex(key =>
+            root.labelOf(key).toLocaleLowerCase().startsWith(root.typeaheadQuery)
+        );
+
+        if (index < 0)
+            return;
+
+        root.selectedIndex = index;
+        root.scrollMenuTo(index, ListView.Contain);
+    }
+
+    function resetTypeaheadQuery() {
+        root.typeaheadQuery = "";
+        typeaheadTimer.stop();
+    }
+
     function positionMenuInHost() {
         const menu = menuLoader.item;
         const qsWin = root.QsWindow.window;
@@ -299,6 +329,8 @@ FocusScope {
             root.menuOpen = false;
             return;
         }
+
+        root.resetTypeaheadQuery();
 
         closeTimer.stop();
         root.menuClosing = false;
@@ -549,11 +581,9 @@ FocusScope {
             property bool opensUpwards: false
 
             function scrollTo(index, mode) {
-                if (mode === ListView.Contain) {
-                    listView.revealIndex(index);
-                    return;
-                }
-                listView.positionViewAtIndex(index, mode);
+                if (mode !== ListView.Contain)
+                    listView.positionViewAtIndex(index, mode);
+                listView.revealIndex(index);
             }
 
             function focusInput() {
@@ -628,6 +658,18 @@ FocusScope {
                         root.selectCurrent();
                         event.accepted = true;
                         return;
+                    }
+
+                    const blockedModifiers = Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier;
+                    const isControlCharacter = character => /[\x00-\x1f\x7f]/.test(character);
+                    if (!root.enableFuzzySearch
+                            && !(event.modifiers & blockedModifiers)
+                            && event.text
+                            && event.text.length > 0
+                            && !isControlCharacter(event.text)) {
+                        const lowercaseKey = event.text.toLocaleLowerCase();
+                        root.jumpToTypedItem(lowercaseKey);
+                        event.accepted = true;
                     }
                 }
             }
