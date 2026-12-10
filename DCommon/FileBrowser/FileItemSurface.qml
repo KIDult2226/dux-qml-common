@@ -105,55 +105,8 @@ StyledButton {
     }
 
     TapHandler {
-        property bool longPressConsumed: false
-
-        acceptedDevices: PointerDevice.TouchScreen
-        acceptedButtons: Qt.LeftButton | Qt.RightButton
-        enabled: !surface.renaming
-        longPressThreshold: 0.5
-
-        onPressedChanged: {
-            if (pressed) {
-                // A new press starts a new gesture; only the release of the
-                // press that opened the menu must be swallowed.
-                longPressConsumed = false;
-                rowState.pressRipple(point.position.x, point.position.y);
-            } else {
-                rowState.endPress();
-            }
-        }
-
-        onTapped: (point, button) => {
-            if (longPressConsumed) {
-                longPressConsumed = false;
-                return;
-            }
-            if (button === Qt.RightButton) {
-                const viewPoint = surface.mapToItem(surface.view, point.position.x, point.position.y);
-                surface.view.itemContextMenu(surface.index, viewPoint.x, viewPoint.y, Qt.NoModifier);
-                return;
-            }
-            const mods = surface.view?.touchSelection ? Qt.ControlModifier : Qt.NoModifier;
-            surface.view.itemClicked(surface.index, mods);
-        }
-
-        onDoubleTapped: (point, button) => {
-            if (longPressConsumed)
-                return;
-            if (button !== Qt.LeftButton || surface.view?.singleClickActivates === true)
-                return;
-            surface.view.itemActivated(surface.index);
-        }
-
-        onLongPressed: {
-            longPressConsumed = true;
-            const viewPoint = surface.mapToItem(surface.view, point.position.x, point.position.y);
-            surface.view.itemLongPressed(surface.index, viewPoint.x, viewPoint.y, Qt.NoModifier);
-        }
-    }
-
-    TapHandler {
         acceptedButtons: Qt.MiddleButton
+        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
         enabled: !surface.renaming
         onTapped: surface.view.itemMiddleClicked(surface.index)
     }
@@ -186,5 +139,64 @@ StyledButton {
         id: holder
 
         anchors.fill: parent
+
+        // Above the StateLayer: its MouseArea owns synthesized mouse presses,
+        // but a touch press would never reach a handler on the surface itself.
+        // Here it is the topmost item, so touch taps and long presses land on
+        // this row instead of the state layer.
+        TapHandler {
+            property bool longPressConsumed: false
+
+            acceptedDevices: PointerDevice.TouchScreen
+            acceptedButtons: Qt.LeftButton | Qt.RightButton
+            longPressThreshold: 0.5
+            enabled: !surface.renaming
+
+            onPressedChanged: {
+                if (pressed) {
+                    // A new press starts a new gesture; only the release of the
+                    // press that opened the menu must be swallowed.
+                    longPressConsumed = false;
+                    rowState.pressRipple(point.position.x, point.position.y);
+                } else {
+                    rowState.endPress();
+                    // A long press opens a menu and the release can be stolen
+                    // by it before tapped arrives. Clear the flag after this
+                    // release, so the next independent tap is not swallowed.
+                    Qt.callLater(() => {
+                        longPressConsumed = false;
+                    });
+                }
+            }
+
+            onTapped: (point, button) => {
+                if (longPressConsumed) {
+                    longPressConsumed = false;
+                    return;
+                }
+                if (button === Qt.RightButton) {
+                    const viewPoint = holder.mapToItem(surface.view, point.position.x, point.position.y);
+                    surface.view.itemContextMenu(surface.index, viewPoint.x, viewPoint.y, Qt.NoModifier);
+                    return;
+                }
+                if (surface.view?.touchSelection) {
+                    surface.view.itemClicked(surface.index, Qt.ControlModifier);
+                    return;
+                }
+                // A finger tap opens the entry; mouse expectations are still
+                // governed by clickToOpen in the state layer below. Views
+                // expose the debounced touch path so a double tap opens once.
+                if (surface.view?.itemTouchTapped)
+                    surface.view.itemTouchTapped(surface.index);
+                else
+                    surface.view.itemActivated(surface.index);
+            }
+
+            onLongPressed: {
+                longPressConsumed = true;
+                const viewPoint = holder.mapToItem(surface.view, point.position.x, point.position.y);
+                surface.view.itemLongPressed(surface.index, viewPoint.x, viewPoint.y, Qt.NoModifier);
+            }
+        }
     }
 }

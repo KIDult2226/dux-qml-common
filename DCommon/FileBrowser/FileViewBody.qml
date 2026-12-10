@@ -354,6 +354,21 @@ FocusScope {
             tabRequested(entry.path);
     }
 
+    property string _lastTouchActivationPath: ""
+    property real _lastTouchActivationTime: 0
+
+    function touchActivate(index) {
+        const entry = entryAt(index);
+        if (!entry)
+            return;
+        const now = Date.now();
+        if (_lastTouchActivationPath === entry.path && now - _lastTouchActivationTime < FileBrowserMetrics.activationDebounce)
+            return;
+        _lastTouchActivationPath = entry.path;
+        _lastTouchActivationTime = now;
+        activate(index);
+    }
+
     function click(index, modifiers) {
         if (renamingPath !== "")
             dismissRename();
@@ -796,6 +811,7 @@ FocusScope {
             header: body.columnsScroll ? scrollingHeader : body.header
             onItemClicked: (index, modifiers) => body.click(index, modifiers)
             onItemActivated: index => body.activate(index)
+            onItemTouchTapped: index => body.touchActivate(index)
             onItemMiddleClicked: index => body.middleClick(index)
             onItemContextMenu: (index, pointX, pointY, modifiers) => body.forwardItemMenu(listView, index, pointX, pointY, modifiers)
             onItemLongPressed: (index, pointX, pointY, modifiers) => body.itemLongPressed(listView, index, pointX, pointY, modifiers)
@@ -846,6 +862,7 @@ FocusScope {
             header: body.header
             onItemClicked: (index, modifiers) => body.click(index, modifiers)
             onItemActivated: index => body.activate(index)
+            onItemTouchTapped: index => body.touchActivate(index)
             onItemMiddleClicked: index => body.middleClick(index)
             onItemContextMenu: (index, pointX, pointY, modifiers) => body.forwardItemMenu(gridView, index, pointX, pointY, modifiers)
             onItemLongPressed: (index, pointX, pointY, modifiers) => body.itemLongPressed(gridView, index, pointX, pointY, modifiers)

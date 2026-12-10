@@ -458,6 +458,7 @@ Item {
                 width: columns.columnWidth - Style.dividerWidth
                 sidewaysTarget: strip
                 selection: column.active ? columns.body.selection : column.ownSelection
+                touchSelection: column.active && columns.body.touchSelection
                 iconSize: columns.body.iconSize
                 zoom: columns.body.zoom
                 renamingPath: column.active ? columns.body.renamingPath : ""
@@ -473,6 +474,15 @@ Item {
                 onItemClicked: (index, modifiers) => {
                     if (column.active) {
                         columns.body.click(index, modifiers);
+                        return;
+                    }
+                    const entry = column.entryAt(index);
+                    if (entry)
+                        columns.body.revealRequested(entry.path);
+                }
+                onItemTouchTapped: index => {
+                    if (column.active) {
+                        columns.body.touchActivate(index);
                         return;
                     }
                     const entry = column.entryAt(index);
@@ -506,6 +516,16 @@ Item {
                         columns.body.revealRequested(entry.path);
                     }
                     columns.body.forwardItemMenu(list, index, pointX, pointY, modifiers);
+                }
+                onItemLongPressed: (index, pointX, pointY, modifiers) => {
+                    if (!column.active) {
+                        const entry = column.entryAt(index);
+                        if (!entry)
+                            return;
+                        columns.body.revealRequested(entry.path);
+                        return;
+                    }
+                    columns.body.itemLongPressed(list, index, pointX, pointY, modifiers);
                 }
                 onItemDragStarted: index => {
                     if (column.active) {

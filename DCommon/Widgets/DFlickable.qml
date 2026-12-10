@@ -53,7 +53,9 @@ Flickable {
     maximumFlickVelocity: Scroll.maximumFlickVelocity
     boundsBehavior: Flickable.StopAtBounds
     boundsMovement: Flickable.FollowBoundsBehavior
-    pressDelay: touchPressDelay.pressDelay
+    // No delayed press: after a scroll, Qt's replay of a delayed press lands on
+    // the wrong delegate under the finger.
+    pressDelay: 0
     flickableDirection: horizontal ? Flickable.HorizontalFlick : Flickable.VerticalFlick
 
     WheelHandler {
@@ -254,11 +256,6 @@ Flickable {
 
     DTopFade {
         view: flickable
-    }
-
-    DTouchPressDelay {
-        id: touchPressDelay
-        parent: flickable
     }
 
     ScrollBar.vertical: DScrollbar {
