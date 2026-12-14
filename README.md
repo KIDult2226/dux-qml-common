@@ -2,6 +2,8 @@
 
 Shared QML for DMS, Dux Calendar, Dux Files and the rest of the Dux Labs suite. Widgets, theming, a file browser and lock screen pieces, all following Material 3 Expressive.
 
+In the [desktop fork](https://github.com/KIDult2226/desktop-env-forks), a finger press highlights a file once. A swipe cancels activation even at the end of the list. Long-press for selection, then tap to toggle individual files; mouse and keyboard input stay available.
+
 ```qml
 import qs.DCommon.Widgets
 import qs.DCommon.Common
