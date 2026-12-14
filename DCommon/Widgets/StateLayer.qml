@@ -23,7 +23,9 @@ MouseArea {
     property int transitionDuration: Style.expressiveDurations.expressiveFastEffects
     property var transitionCurve: Style.expressiveCurves.expressiveFastEffects
 
-    property bool isPressed: control ? control.down : pressed
+    // Touch handlers can supply the pressed tint without a synthetic mouse click.
+    property bool held: false
+    property bool isPressed: control ? control.down : (pressed || held)
     // the held ripple is the pressed layer whenever it can draw
     readonly property bool rippleDrawsPress: enableRipple && !Style.reduceMotion
     readonly property real stateOpacity: {
