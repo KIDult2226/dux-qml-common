@@ -76,7 +76,8 @@ StyledButton {
     StateLayer {
         id: rowState
 
-        acceptedButtons: Qt.LeftButton | Qt.RightButton
+        acceptedButtons: touchTap.pressed ? Qt.NoButton : Qt.LeftButton | Qt.RightButton
+        held: touchTap.pressed
         enabled: !surface.renaming
         hovered: surface.hovered
         stateColor: surface.contentColor
@@ -140,11 +141,10 @@ StyledButton {
 
         anchors.fill: parent
 
-        // Above the StateLayer: its MouseArea owns synthesized mouse presses,
-        // but a touch press would never reach a handler on the surface itself.
-        // Here it is the topmost item, so touch taps and long presses land on
-        // this row instead of the state layer.
+        // Stay passive so both the column strip and the list can take a drag.
+        // Press first, before the state layer can accept a synthesized mouse press.
         TapHandler {
+            id: touchTap
             property bool longPressConsumed: false
 
             acceptedDevices: PointerDevice.TouchScreen
