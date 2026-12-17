@@ -144,9 +144,12 @@ StyledButton {
     DragHandler {
         target: null
         // Touch drags must scroll the view; only the mouse/touchpad may
-        // start a file drag-and-drop from a row.
-        acceptedDevices: PointerDevice.Mouse
+        // start a file drag-and-drop from a row. Take over from the row's
+        // StateLayer MouseArea once the pointer moves past the drag threshold;
+        // Wayland pointer devices can arrive as either Mouse or TouchPad.
+        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
         enabled: !surface.renaming && surface.view?.dragEnabled === true
+        grabPermissions: PointerHandler.CanTakeOverFromAnything | PointerHandler.ApprovesTakeOverByAnything
         onActiveChanged: {
             if (!active)
                 return;
