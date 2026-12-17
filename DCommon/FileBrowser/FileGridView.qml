@@ -9,6 +9,7 @@ DGridView {
 
     property SelectionModel selection: null
     property bool touchSelection: false
+    property bool suppressTouchTap: false
     property real iconSize: FileBrowserMetrics.gridIconSizes[FileBrowserMetrics.defaultGridZoom]
     property string renamingPath: ""
     property var cutSet: ({})

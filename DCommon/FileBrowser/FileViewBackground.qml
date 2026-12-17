@@ -8,6 +8,7 @@ Item {
 
     required property Item view
     required property SelectionModel selection
+    property bool suppressTouchTap: false
     property string dropPath: ""
 
     readonly property real scrollMargin: Math.min(FileBrowserMetrics.dragScrollEdge, view.height / 2)
@@ -37,35 +38,55 @@ Item {
         return index >= 0 ? background.view.itemAtIndex(index) : null;
     }
 
+    // Touch long-press must reach the row's own handler, so this one stands
+    // down for the rest of that gesture. A passive PointHandler re-arms it on
+    // release: a timer could re-arm mid-press, and a disabled TapHandler stops
+    // tracking its point and never sees the release itself.
+    PointHandler {
+        id: backgroundTouchGate
+
+        acceptedDevices: PointerDevice.TouchScreen
+        onActiveChanged: {
+            if (!active)
+                backgroundTouch.enabled = true;
+        }
+    }
+
     TapHandler {
         id: backgroundTouch
         acceptedDevices: PointerDevice.TouchScreen
-        longPressThreshold: 500
+        longPressThreshold: 0.5
+        property bool longPressConsumed: false
 
         onPressedChanged: {
-            if (pressed && background.itemAt(point.position.x, point.position.y)) {
-                enabled = false;
-                backgroundTouchReenable.restart();
-            }
+            if (!pressed)
+                return;
+            longPressConsumed = false;
+            if (background.itemAt(point.position.x, point.position.y))
+                backgroundTouch.enabled = false;
         }
 
-        onTapped: point => {
+        onTapped: {
+            if (background.suppressTouchTap) {
+                longPressConsumed = false;
+                return;
+            }
+            if (longPressConsumed) {
+                longPressConsumed = false;
+                return;
+            }
             if (background.itemAt(point.position.x, point.position.y))
                 return;
             background.cleared();
         }
 
-        onLongPressed: point => {
+        onLongPressed: {
             if (background.itemAt(point.position.x, point.position.y))
                 return;
-            background.contextMenuRequested(point.position.x, point.position.y);
+            // Background long press no longer opens a menu; keep the current
+            // selection for the two-finger menu gesture instead.
+            longPressConsumed = true;
         }
-    }
-
-    Timer {
-        id: backgroundTouchReenable
-        interval: 700
-        onTriggered: backgroundTouch.enabled = true
     }
 
     MouseArea {

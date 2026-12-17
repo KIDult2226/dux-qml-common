@@ -459,6 +459,7 @@ Item {
                 sidewaysTarget: strip
                 selection: column.active ? columns.body.selection : column.ownSelection
                 touchSelection: column.active && columns.body.touchSelection
+                suppressTouchTap: columns.body.suppressTouchTap
                 iconSize: columns.body.iconSize
                 zoom: columns.body.zoom
                 renamingPath: column.active ? columns.body.renamingPath : ""
@@ -561,6 +562,7 @@ Item {
                     sourceComponent: FileViewBackground {
                         view: list
                         selection: columns.body.selection
+                        suppressTouchTap: columns.body.suppressTouchTap
                         dropPath: column.dirPath
                         onCleared: {
                             columns.body.focusRequested();
