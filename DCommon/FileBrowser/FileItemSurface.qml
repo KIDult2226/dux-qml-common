@@ -26,7 +26,11 @@ StyledButton {
     property string previewThumbnail: ""
     property string previewMime: ""
     readonly property bool touchGhostVisible: touchGhostPreview.visible
-    readonly property real touchDragLimit: 12
+    // Must stay below the Flickable's drag threshold (~10 logical px):
+    // otherwise slow small steps let the list/grid Flickable grab the touch
+    // first, cancel touchTap and clear touchDragArmed before this handler can
+    // activate. A long press must win the arbitration even for 2-3 px steps.
+    readonly property real touchDragLimit: 3
 
     function beginTouchDrag() {
         if (touchDragStarted || surface.renaming || surface.view?.dragEnabled !== true) {
@@ -171,6 +175,7 @@ StyledButton {
             if (active && surface.touchDragArmed && !surface.touchDragStarted)
                 surface.beginTouchDrag();
         }
+        onCanceled: surface.finishTouchGesture()
     }
 
     FileDropArea {
@@ -227,6 +232,8 @@ StyledButton {
                 surface.touchLastX = point.position.x;
                 surface.touchLastY = point.position.y;
             }
+
+            onCanceled: surface.finishTouchGesture()
 
             onTapped: (point, button) => {
                 if (surface.view?.suppressTouchTap) {
