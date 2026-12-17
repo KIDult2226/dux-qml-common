@@ -39,6 +39,7 @@ DListView {
     signal itemMiddleClicked(int index)
     signal itemContextMenu(int index, real pointX, real pointY, int modifiers)
     signal itemLongPressed(int index, real pointX, real pointY, int modifiers)
+    signal itemTouchHold(int index)
     signal itemDragStarted(int index)
     signal itemDropped(int index, var drop)
     signal itemSpringLoaded(int index)

@@ -309,6 +309,12 @@ FocusScope {
         touchSelection = true;
         forwardItemMenu(source, index, pointX, pointY, modifiers);
     }
+    function itemTouchHold(index) {
+        const entry = entryAt(index);
+        if (entry && !selection.contains(entry.path))
+            selection.select(entry.path);
+        touchSelection = true;
+    }
     function forwardItemMenu(source, index, pointX, pointY, modifiers) {
         const entry = entryAt(index);
         if (entry && !selection.contains(entry.path))
@@ -843,6 +849,7 @@ FocusScope {
             onItemMiddleClicked: index => body.middleClick(index)
             onItemContextMenu: (index, pointX, pointY, modifiers) => body.forwardItemMenu(listView, index, pointX, pointY, modifiers)
             onItemLongPressed: (index, pointX, pointY, modifiers) => body.itemLongPressed(listView, index, pointX, pointY, modifiers)
+            onItemTouchHold: index => body.itemTouchHold(index)
             onItemDragStarted: index => body.startDrag(index)
             onItemDropped: (index, drop) => body.dropOn(index, drop)
             onItemSpringLoaded: index => body.springLoad(index)
@@ -896,6 +903,7 @@ FocusScope {
             onItemMiddleClicked: index => body.middleClick(index)
             onItemContextMenu: (index, pointX, pointY, modifiers) => body.forwardItemMenu(gridView, index, pointX, pointY, modifiers)
             onItemLongPressed: (index, pointX, pointY, modifiers) => body.itemLongPressed(gridView, index, pointX, pointY, modifiers)
+            onItemTouchHold: index => body.itemTouchHold(index)
             onItemDragStarted: index => body.startDrag(index)
             onItemDropped: (index, drop) => body.dropOn(index, drop)
             onItemSpringLoaded: index => body.springLoad(index)

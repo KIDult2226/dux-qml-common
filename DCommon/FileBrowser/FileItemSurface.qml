@@ -18,6 +18,35 @@ StyledButton {
     property bool renaming: false
     property var hitTargets: []
     property real contentRadius: Style.groupedListInnerRadius
+    property bool touchDragArmed: false
+    property bool touchDragStarted: false
+    property real touchLastX: 0
+    property real touchLastY: 0
+    readonly property real touchDragLimit: 12
+
+    function beginTouchDrag() {
+        if (touchDragStarted || surface.renaming || surface.view?.dragEnabled !== true) {
+            touchDragArmed = false;
+            return;
+        }
+        touchDragStarted = true;
+        touchDragArmed = false;
+        if (touchTap)
+            touchTap.longPressConsumed = true;
+        surface.view.itemDragStarted(surface.index);
+    }
+
+    function finishTouchGesture() {
+        touchDragArmed = false;
+        touchDragStarted = false;
+    }
+
+    function openTouchMenu() {
+        if (!surface.view || surface.renaming)
+            return;
+        const viewPoint = holder.mapToItem(surface.view, touchLastX, touchLastY);
+        surface.view.itemLongPressed(surface.index, viewPoint.x, viewPoint.y, Qt.NoModifier);
+    }
 
     readonly property bool dropTarget: isDir && !renaming && dropZone.containsDrag
     readonly property color contentColor: selected ? Style.onSelectedContainer : dropTarget ? Style.onPrimaryContainer : Style.surfaceText
@@ -125,6 +154,25 @@ StyledButton {
         }
     }
 
+    // A touch drag must wait for the long-press menu gesture to arm it.
+    // While unarmed the huge threshold keeps this handler passive so the
+    // Flickable owns scrolling; once armed the next movement takes over.
+    DragHandler {
+        id: touchDragHandler
+
+        target: null
+        acceptedDevices: PointerDevice.TouchScreen
+        enabled: !surface.renaming && surface.view?.dragEnabled === true
+        dragThreshold: surface.touchDragArmed ? surface.touchDragLimit : 32767
+        grabPermissions: surface.touchDragArmed
+            ? (PointerHandler.CanTakeOverFromAnything | PointerHandler.ApprovesTakeOverByAnything)
+            : PointerHandler.ApprovesTakeOverByAnything
+        onActiveChanged: {
+            if (active && surface.touchDragArmed && !surface.touchDragStarted)
+                surface.beginTouchDrag();
+        }
+    }
+
     FileDropArea {
         id: dropZone
 
@@ -141,8 +189,6 @@ StyledButton {
 
         anchors.fill: parent
 
-        // Stay passive so both the column strip and the list can take a drag.
-        // Press first, before the state layer can accept a synthesized mouse press.
         TapHandler {
             id: touchTap
             property bool longPressConsumed: false
@@ -157,9 +203,18 @@ StyledButton {
                     // A new press starts a new gesture; only the release of the
                     // press that opened the menu must be swallowed.
                     longPressConsumed = false;
+                    surface.finishTouchGesture();
                     rowState.pressRipple(point.position.x, point.position.y);
                 } else {
                     rowState.endPress();
+                    const openMenu = surface.touchDragArmed && !surface.touchDragStarted;
+                    if (openMenu) {
+                        surface.touchDragArmed = false;
+                        surface.openTouchMenu();
+                    } else if (surface.touchDragArmed) {
+                        surface.touchDragArmed = false;
+                    }
+                    surface.touchDragStarted = false;
                     // A long press opens a menu and the release can be stolen
                     // by it before tapped arrives. Clear the flag after this
                     // release, so the next independent tap is not swallowed.
@@ -167,6 +222,13 @@ StyledButton {
                         longPressConsumed = false;
                     });
                 }
+            }
+
+            onPointChanged: {
+                if (!pressed)
+                    return;
+                surface.touchLastX = point.position.x;
+                surface.touchLastY = point.position.y;
             }
 
             onTapped: (point, button) => {
@@ -194,8 +256,12 @@ StyledButton {
 
             onLongPressed: {
                 longPressConsumed = true;
-                const viewPoint = holder.mapToItem(surface.view, point.position.x, point.position.y);
-                surface.view.itemLongPressed(surface.index, viewPoint.x, viewPoint.y, Qt.NoModifier);
+                surface.touchDragArmed = true;
+                surface.touchDragStarted = false;
+                surface.touchLastX = point.position.x;
+                surface.touchLastY = point.position.y;
+                if (surface.view?.itemTouchHold)
+                    surface.view.itemTouchHold(surface.index);
             }
         }
     }
