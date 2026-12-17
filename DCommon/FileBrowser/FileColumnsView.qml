@@ -527,6 +527,10 @@ Item {
                     }
                     columns.body.itemLongPressed(list, index, pointX, pointY, modifiers);
                 }
+                onItemTouchHold: index => {
+                    if (column.active)
+                        columns.body.itemTouchHold(index);
+                }
                 onItemDragStarted: index => {
                     if (column.active) {
                         columns.body.startDrag(index);
