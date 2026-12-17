@@ -28,6 +28,7 @@ FocusScope {
     property bool showHidden: false
     property bool multiSelect: true
     property bool touchSelection: false
+    property bool suppressTouchTap: false
     property bool dragEnabled: true
     property bool dropEnabled: true
     property bool showSelectionFooter: true
@@ -311,6 +312,41 @@ FocusScope {
         if (entry && !selection.contains(entry.path))
             selection.select(entry.path);
         touchSelection = true;
+    }
+    function openTouchSelectionMenu(pointX, pointY) {
+        if (!touchSelection || selection.count === 0)
+            return;
+        let path = selection.cursorPath;
+        if (path === "" || !selection.contains(path))
+            path = selection.paths.length > 0 ? selection.paths[0] : "";
+        if (path === "")
+            return;
+        const index = directory.indexOfPath(path);
+        if (index < 0)
+            return;
+        // The menu consumes the current selection; opening it must not change
+        // the selected rows or leave touch-selection mode.
+        focusRequested();
+        itemMenuRequested(index, pointX, pointY, Qt.NoModifier);
+    }
+    property real _twoFingerTapX: 0
+    property real _twoFingerTapY: 0
+    function noteTwoFingerTap(pointX, pointY) {
+        if (!touchSelection || selection.count === 0)
+            return;
+        if (twoFingerMenuDelay.running) {
+            twoFingerMenuDelay.stop();
+            openTouchSelectionMenu(pointX, pointY);
+            return;
+        }
+        // A single two-finger tap opens after the short double-tap window;
+        // a second two-finger tap inside it opens immediately.
+        _twoFingerTapX = pointX;
+        _twoFingerTapY = pointY;
+        twoFingerMenuDelay.restart();
+    }
+    function cancelTwoFingerTap() {
+        twoFingerMenuDelay.stop();
     }
     function forwardItemMenu(source, index, pointX, pointY, modifiers) {
         const entry = entryAt(index);
@@ -785,6 +821,7 @@ FocusScope {
 
     component ViewBackground: FileViewBackground {
         selection: body.selection
+        suppressTouchTap: body.suppressTouchTap
         dropPath: body.directory.path
         onCleared: {
             if (body.renamingPath !== "")
@@ -810,6 +847,7 @@ FocusScope {
 
             selection: body.selection
             touchSelection: body.touchSelection
+            suppressTouchTap: body.suppressTouchTap
             iconSize: body.iconSize
             zoom: body.zoom
             renamingPath: body.renamingPath
@@ -867,6 +905,7 @@ FocusScope {
 
             selection: body.selection
             touchSelection: body.touchSelection
+            suppressTouchTap: body.suppressTouchTap
             iconSize: body.iconSize
             viewportWidth: body.width
             resizeOffsets: body.gridResize
@@ -1048,6 +1087,93 @@ FocusScope {
             acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
             acceptedModifiers: Qt.ShiftModifier
             onWheel: event => (body.view?.activeList ?? body.view)?.scrollSideways?.(event)
+        }
+    }
+
+    Timer {
+        id: twoFingerMenuDelay
+        interval: 240
+        repeat: false
+        onTriggered: body.openTouchSelectionMenu(body._twoFingerTapX, body._twoFingerTapY)
+    }
+
+    Connections {
+        target: body
+
+        function onTouchSelectionChanged() {
+            if (!body.touchSelection)
+                body.cancelTwoFingerTap();
+        }
+    }
+
+    // Two-finger tap (or double tap) anywhere while touch-selection mode is
+    // active opens the selected items' context menu. A PinchHandler is used
+    // instead of a full-surface MultiPointTouchArea so single-finger touches
+    // still reach rows/background normally; dragThreshold is lowered to 1 px
+    // so a normal two-finger tap (with the usual tiny touch jitter) activates.
+    Timer {
+        id: touchTapSuppressTimer
+        interval: 120
+        repeat: false
+        onTriggered: body.suppressTouchTap = false
+    }
+
+    PinchHandler {
+        id: twoFingerMenuPinch
+        objectName: "twoFingerMenuPinch"
+        target: null
+        enabled: body.touchSelection && !body.renamingPath
+        acceptedDevices: PointerDevice.TouchScreen
+        minimumPointCount: 2
+        maximumPointCount: 2
+        dragThreshold: 1
+        grabPermissions: PointerHandler.CanTakeOverFromAnything | PointerHandler.ApprovesTakeOverByAnything
+
+        property bool _valid: false
+        property real _startMs: 0
+        property real _lastX: 0
+        property real _lastY: 0
+        property point _startCentroid: Qt.point(0, 0)
+
+        function _rememberCentroid() {
+            const p = centroid.position;
+            _lastX = p.x;
+            _lastY = p.y;
+        }
+        function _checkGesture() {
+            if (!_valid)
+                return;
+            _rememberCentroid();
+            const dx = _lastX - _startCentroid.x;
+            const dy = _lastY - _startCentroid.y;
+            if (Math.sqrt(dx * dx + dy * dy) > 24 || Math.abs(scale - 1) > 0.25 || Math.abs(rotation) > 15) {
+                _valid = false;
+            }
+        }
+
+        onActiveChanged: {
+            if (active) {
+                touchTapSuppressTimer.stop();
+                body.suppressTouchTap = true;
+                _startMs = Date.now();
+                _valid = true;
+                _startCentroid = Qt.point(centroid.position.x, centroid.position.y);
+                _rememberCentroid();
+            } else {
+                if (_valid) {
+                    _valid = false;
+                    if (Date.now() - _startMs <= 650 && body.touchSelection)
+                        body.noteTwoFingerTap(_lastX, _lastY);
+                }
+                touchTapSuppressTimer.restart();
+            }
+        }
+        onCentroidChanged: _checkGesture()
+        onUpdated: _checkGesture()
+        onCanceled: _valid = false
+        onEnabledChanged: {
+            if (!enabled)
+                _valid = false;
         }
     }
 }

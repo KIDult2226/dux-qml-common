@@ -10,6 +10,7 @@ DListView {
 
     property SelectionModel selection: null
     property bool touchSelection: false
+    property bool suppressTouchTap: false
     property real iconSize: Style.iconSize
     property int zoom: FileBrowserMetrics.defaultListZoom
     property string renamingPath: ""

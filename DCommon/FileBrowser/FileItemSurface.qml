@@ -45,13 +45,6 @@ StyledButton {
         touchDragStarted = false;
     }
 
-    function openTouchMenu() {
-        if (!surface.view || surface.renaming)
-            return;
-        const viewPoint = holder.mapToItem(surface.view, touchLastX, touchLastY);
-        surface.view.itemLongPressed(surface.index, viewPoint.x, viewPoint.y, Qt.NoModifier);
-    }
-
     readonly property bool dropTarget: isDir && !renaming && dropZone.containsDrag
     readonly property color contentColor: selected ? Style.onSelectedContainer : dropTarget ? Style.onPrimaryContainer : Style.surfaceText
     readonly property color supportingColor: selected ? Style.onSelectedContainer : Style.surfaceVariantText
@@ -214,17 +207,14 @@ StyledButton {
                     rowState.pressRipple(point.position.x, point.position.y);
                 } else {
                     rowState.endPress();
-                    const openMenu = surface.touchDragArmed && !surface.touchDragStarted;
-                    if (openMenu) {
-                        surface.touchDragArmed = false;
-                        surface.openTouchMenu();
-                    } else if (surface.touchDragArmed) {
-                        surface.touchDragArmed = false;
-                    }
+                    // Long press only arms selection/drag mode. Releasing
+                    // without crossing the drag threshold keeps the selection
+                    // and never opens the context menu; that is now the
+                    // two-finger gesture's job.
+                    surface.touchDragArmed = false;
                     surface.touchDragStarted = false;
-                    // A long press opens a menu and the release can be stolen
-                    // by it before tapped arrives. Clear the flag after this
-                    // release, so the next independent tap is not swallowed.
+                    // Clear the consumed flag after this release, so the next
+                    // independent tap is not swallowed.
                     Qt.callLater(() => {
                         longPressConsumed = false;
                     });
@@ -239,6 +229,10 @@ StyledButton {
             }
 
             onTapped: (point, button) => {
+                if (surface.view?.suppressTouchTap) {
+                    longPressConsumed = false;
+                    return;
+                }
                 if (longPressConsumed) {
                     longPressConsumed = false;
                     return;
@@ -263,6 +257,9 @@ StyledButton {
 
             onLongPressed: {
                 longPressConsumed = true;
+                // Long press enters touch-selection mode and arms the drag
+                // preview; the item menu is opened later by a two-finger tap
+                // in FileViewBody, never by this single-finger long press.
                 surface.touchDragArmed = true;
                 surface.touchDragStarted = false;
                 surface.touchLastX = point.position.x;
