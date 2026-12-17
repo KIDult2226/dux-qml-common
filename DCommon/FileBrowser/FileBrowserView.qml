@@ -422,9 +422,8 @@ FocusScope {
                         const local = viewBody.mapFromItem(paneBackground, point.position.x, point.position.y);
                         if (viewBody.contains(local))
                             return;
+                        // Long press must not open a context menu on touch.
                         root.focusRequested();
-                        const pos = paneBackground.mapToItem(root, point.position.x, point.position.y);
-                        root.backgroundMenuRequested(pos.x, pos.y);
                     }
                 }
             }
