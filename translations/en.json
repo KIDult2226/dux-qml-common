@@ -128,7 +128,7 @@
   {
     "term": "Clear",
     "context": "Clear",
-    "reference": "Widgets/DTextField.qml:599",
+    "reference": "Widgets/DTextField.qml:600",
     "comment": ""
   },
   {
@@ -140,7 +140,7 @@
   {
     "term": "Close",
     "context": "Close",
-    "reference": "Widgets/DIconPicker.qml:213, Widgets/DWindowHeader.qml:120",
+    "reference": "Widgets/DIconPicker.qml:213, Widgets/DWindowHeader.qml:121",
     "comment": ""
   },
   {
@@ -350,7 +350,7 @@
   {
     "term": "Hide password",
     "context": "Hide password",
-    "reference": "Widgets/DTextField.qml:584",
+    "reference": "Widgets/DTextField.qml:585",
     "comment": "Accessible name for the password visibility button"
   },
   {
@@ -452,7 +452,7 @@
   {
     "term": "Maximize",
     "context": "Maximize",
-    "reference": "Widgets/DWindowHeader.qml:110",
+    "reference": "Widgets/DWindowHeader.qml:111",
     "comment": ""
   },
   {
@@ -464,7 +464,7 @@
   {
     "term": "Minimize",
     "context": "Minimize",
-    "reference": "Widgets/DWindowHeader.qml:102",
+    "reference": "Widgets/DWindowHeader.qml:103",
     "comment": ""
   },
   {
@@ -632,7 +632,7 @@
   {
     "term": "Restore",
     "context": "Restore",
-    "reference": "Widgets/DWindowHeader.qml:110",
+    "reference": "Widgets/DWindowHeader.qml:111",
     "comment": ""
   },
   {
@@ -662,7 +662,7 @@
   {
     "term": "Search...",
     "context": "Search...",
-    "reference": "FileBrowser/FilePicker.qml:600, FileBrowser/FilePicker.qml:625, Widgets/DDropdown.qml:718, Widgets/DIconPicker.qml:204",
+    "reference": "FileBrowser/FilePicker.qml:600, FileBrowser/FilePicker.qml:625, Widgets/DDropdown.qml:759, Widgets/DIconPicker.qml:204",
     "comment": ""
   },
   {
@@ -716,7 +716,7 @@
   {
     "term": "Show password",
     "context": "Show password",
-    "reference": "Widgets/DTextField.qml:584",
+    "reference": "Widgets/DTextField.qml:585",
     "comment": "Accessible name for the password visibility button"
   },
   {
@@ -818,7 +818,7 @@
   {
     "term": "This folder is empty",
     "context": "This folder is empty",
-    "reference": "FileBrowser/FileBrowserView.qml:38, FileBrowser/FileColumnsView.qml:564, FileBrowser/FilePicker.qml:669, FileBrowser/FileViewBody.qml:31",
+    "reference": "FileBrowser/FilePicker.qml:669, FileBrowser/FileBrowserView.qml:38, FileBrowser/FileColumnsView.qml:590, FileBrowser/FileViewBody.qml:33",
     "comment": "empty directory placeholder"
   },
   {

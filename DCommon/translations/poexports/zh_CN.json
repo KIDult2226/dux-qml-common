@@ -3,16 +3,16 @@
     "%1 items": "%1 项"
   },
   "%1 of %2": {
-    "%1 of %2": ""
+    "%1 of %2": "%1 / %2"
   },
   "%1 selected": {
     "%1 selected": "已选择 %1 项"
   },
   "%1 × %2": {
-    "%1 × %2": ""
+    "%1 × %2": "%1 × %2"
   },
   "%1, %2": {
-    "%1, %2": ""
+    "%1, %2": "%1，%2"
   },
   "1 item": {
     "1 item": "1 项"
@@ -102,7 +102,7 @@
     "Default": "默认"
   },
   "Deleted": {
-    "Deleted": ""
+    "Deleted": "已删除时间"
   },
   "Descending": {
     "Descending": "降序"
@@ -111,7 +111,7 @@
     "Development": "开发"
   },
   "Dimensions": {
-    "Dimensions": ""
+    "Dimensions": "尺寸"
   },
   "Drag to reorder": {
     "Drag to reorder": "拖动以重新排序"
@@ -177,7 +177,7 @@
     "Hide password": "隐藏密码"
   },
   "Hide preview": {
-    "Hide preview": ""
+    "Hide preview": "隐藏预览"
   },
   "Hold longer to confirm": {
     "Hold longer to confirm": "按住更长时间以确认"
@@ -204,10 +204,10 @@
     "Inverse Surface": ""
   },
   "Jump to a folder you visited": {
-    "Jump to a folder you visited": ""
+    "Jump to a folder you visited": "跳转到访问过的文件夹"
   },
   "Last used": {
-    "Last used": ""
+    "Last used": "上次使用时间"
   },
   "List view": {
     "List view": "列表视图"
@@ -261,7 +261,7 @@
     "No matches": "未找到匹配项"
   },
   "Nothing is at this location": {
-    "Nothing is at this location": ""
+    "Nothing is at this location": "此位置不存在任何内容"
   },
   "Numbers": {
     "Numbers": "数字"
@@ -276,7 +276,7 @@
     "Open in large view": ""
   },
   "Original location": {
-    "Original location": ""
+    "Original location": "原始位置"
   },
   "Overwrite": {
     "Overwrite": "覆盖"
@@ -429,10 +429,10 @@
     "This item no longer exists": "此项目已不存在"
   },
   "This kind of location is not supported": {
-    "This kind of location is not supported": ""
+    "This kind of location is not supported": "不支持此类位置"
   },
   "Today, %1": {
-    "Today, %1": ""
+    "Today, %1": "今天 %1"
   },
   "Tooltip": {
     "Tooltip": ""
@@ -441,7 +441,7 @@
     "Type": "类型"
   },
   "Type a path, ~ or an address such as sftp://host": {
-    "Type a path, ~ or an address such as sftp://host": ""
+    "Type a path, ~ or an address such as sftp://host": "输入路径、~ 或 sftp://host 等地址"
   },
   "Unknown": {
     "Unknown": "未知"
@@ -450,13 +450,13 @@
     "Use this folder": "使用此文件夹"
   },
   "Use ~ for your own home folder or type the full path": {
-    "Use ~ for your own home folder or type the full path": ""
+    "Use ~ for your own home folder or type the full path": "使用 ~ 表示自己的主文件夹，或输入完整路径"
   },
   "Workspace": {
     "Workspace": "工作区"
   },
   "Yesterday, %1": {
-    "Yesterday, %1": ""
+    "Yesterday, %1": "昨天 %1"
   },
   "You do not have permission to do this": {
     "You do not have permission to do this": "你没有执行此操作的权限"
