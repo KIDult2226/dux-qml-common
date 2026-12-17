@@ -53,6 +53,9 @@ FileItemSurface {
     cursor: view?.selection?.showsCursor(path) ?? false
     cut: view?.cutSet?.[path] === true
     renaming: (view?.renamingPath ?? "") === path
+    previewIconName: iconName
+    previewThumbnail: thumbnail
+    previewMime: mime
 
     FileItemVisual {
         id: visual

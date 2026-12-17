@@ -22,6 +22,10 @@ StyledButton {
     property bool touchDragStarted: false
     property real touchLastX: 0
     property real touchLastY: 0
+    property string previewIconName: ""
+    property string previewThumbnail: ""
+    property string previewMime: ""
+    readonly property bool touchGhostVisible: touchGhostPreview.visible
     readonly property real touchDragLimit: 12
 
     function beginTouchDrag() {
@@ -265,6 +269,59 @@ StyledButton {
                 surface.touchLastY = point.position.y;
                 if (surface.view?.itemTouchHold)
                     surface.view.itemTouchHold(surface.index);
+            }
+        }
+    }
+
+    // Immediate visual preview as soon as the touch long-press arms a drag.
+    // The native DnD icon takes over once the finger moves past the drag
+    // threshold and itemDragStarted launches QDrag.
+    Rectangle {
+        id: touchGhostPreview
+
+        visible: surface.touchDragArmed && !surface.touchDragStarted
+        z: 1000
+        width: 64
+        height: 64
+        radius: Style.cornerRadiusL
+        color: Style.chipSurface
+        border.width: Style.outlineWidth
+        border.color: Style.primary
+        opacity: visible ? 0.96 : 0
+        enabled: false
+        x: Math.max(4, Math.min(Math.max(4, surface.width - width - 4), surface.touchLastX - width / 2))
+        y: Math.max(4, Math.min(Math.max(4, surface.height - height - 4), surface.touchLastY - height / 2))
+
+        Behavior on opacity {
+            NumberAnimation { duration: 110; easing.type: Easing.OutCubic }
+        }
+
+        FileIcon {
+            anchors.centerIn: parent
+            iconName: surface.previewIconName !== "" ? surface.previewIconName : (surface.isDir ? "folder" : "insert_drive_file")
+            thumbnail: surface.previewThumbnail !== "" ? surface.previewThumbnail : surface.previewMime === "image/svg+xml" ? surface.path : ""
+            size: 40
+            color: surface.isDir ? Style.primary : Style.surfaceText
+            asynchronous: false
+        }
+
+        Rectangle {
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            anchors.rightMargin: -4
+            anchors.bottomMargin: -4
+            width: 24
+            height: 24
+            radius: Style.fullRadius(width, height)
+            color: Style.primary
+            border.width: 2
+            border.color: Style.chipSurface
+
+            DIcon {
+                anchors.centerIn: parent
+                name: "content_copy"
+                size: 13
+                color: Style.onPrimary
             }
         }
     }
