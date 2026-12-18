@@ -12,6 +12,29 @@
 
 ---
 
+## 总览 / Overview
+
+![Y900 文件浏览器多选与双指菜单（复用本仓库共享 QML）](docs/assets/y900/overview.png)
+
+实机：Lenovo Y900 13"（TB522FU / SM8750）· Arch Linux ARM64 · niri + Dux Shell 2.0 / Dux Files · 3840×2560 @120Hz 3× HiDPI。
+
+### 一眼看懂有什么改变 / At a glance
+
+| 功能 | 上游原版 | Y900 / 本 fork |
+| --- | --- | --- |
+| 选择模型 | 触屏合成鼠标/TouchPad 事件可能重复切换 | 统一 touch / mouse / keyboard 选择模型，兼容 Mouse 与 TouchPad 且避免重复切换 |
+| 滚动与 StateLayer | 触屏拖动可能被当作点击或与 Flickable 争抢 | StateLayer 拒绝合成鼠标事件；Flickable 明确滚动所有权；背景 band-select 透传 |
+| 长按 / 双击 | 长按弹菜单、双击语义分散 | 长按多选，单击/双击/右键由共享模型统一处理 |
+| 使用方 | Dux Shell / Dux Files 各自实现 | 同一套 QML 组件被 Dux Files 与 Dux Shell 共用（无独立可执行文件），Y900 3× 实机验证 |
+
+### GIF 演示 / Demos
+
+| 功能 | 演示 |
+| --- | --- |
+| 触屏多选 + 列表惯性滚动 | ![Touch multi-select and scroll](docs/assets/y900/demo-scroll-select.gif) |
+
+---
+
 # dank-qml-common
 
 Shared QML for DMS, Dux Calendar, Dux Files and the rest of the Dux Labs suite. Widgets, theming, a file browser and lock screen pieces, all following Material 3 Expressive.
