@@ -1,3 +1,17 @@
+> [!IMPORTANT]
+> **Y900 / 8E (SM8750) fork modifications** — maintained by [KIDult2226](https://github.com/KIDult2226) · part of the [Y900 / TB522FU Linux porting hub](https://github.com/KIDult2226/y900-porting).
+>
+> **通用 / Universal**
+> - Shared Dux QML file-browser selection model: touch single-click/double-click/long-press multi-select, mouse/keyboard parity, background band-select pass-through, StateLayer touch synthetic mouse rejection, Flickable ownership.
+>
+> **Y900 / 8E (SM8750) 专用 / specific**
+> - Y900 touchscreen reports synthetic mouse/TouchPad events; handlers accept both Mouse and TouchPad and avoid double-toggle on Y900 3x display.
+> - Consumed as QML submodule by Dux Shell and Dux Files; no standalone executable.
+>
+> **Branch**: `master` · **Release**: [`y900-20261218`](https://github.com/KIDult2226/dux-qml-common/releases/tag/y900-20261218) · Release asset is a source snapshot of the integration branch.
+
+---
+
 # dank-qml-common
 
 Shared QML for DMS, Dux Calendar, Dux Files and the rest of the Dux Labs suite. Widgets, theming, a file browser and lock screen pieces, all following Material 3 Expressive.
