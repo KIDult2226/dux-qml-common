@@ -1,8 +1,8 @@
 # 本地改动说明（KIDult2226/dux-qml-common）
 
-上游：`duxlabs-dev/dux-qml-common`  
-工作分支：`pr/touch-scroll`（`2d14b9c`）  
-PR：<https://github.com/duxlabs-dev/dux-qml-common/pull/81>  
+上游：`duxlabs-dev/dux-qml-common`
+工作分支：`pr/touch-scroll`（`2d14b9c`）
+PR：<https://github.com/duxlabs-dev/dux-qml-common/pull/81>
 完整汇总：<https://github.com/KIDult2226/desktop-env-forks>
 
 ## 目标
