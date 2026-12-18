@@ -417,6 +417,7 @@ FocusScope {
             touchSelection = false;
             selection.select(entry.path);
         }
+    }
 
     function moveTo(target, modifiers) {
         view?.revealIndex(target);
