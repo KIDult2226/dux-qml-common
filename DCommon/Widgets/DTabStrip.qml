@@ -424,6 +424,7 @@ Item {
                     readonly property bool dropTarget: row.dropIndex === index
                     property real entry: 1
                     property bool ready: false
+                    property bool touchLongPressed: false
                     readonly property real pillRadius: Style.pillControls ? Style.fullRadius(width, height) : Style.cornerRadiusL
                     readonly property color contentColor: {
                         if (dropTarget)
@@ -473,7 +474,11 @@ Item {
                         row.syncEntrySum();
                         row.reset();
                     }
-                    onClicked: row.activated(index)
+                    onClicked: {
+                        if (touchLongPressed)
+                            return;
+                        row.activated(index);
+                    }
                     onDoubleClicked: row.tabDoubleClicked(index)
                     Keys.onPressed: event => {
                         const shifted = (event.modifiers & Qt.ShiftModifier) !== 0;
@@ -608,12 +613,34 @@ Item {
 
                     TapHandler {
                         acceptedButtons: Qt.MiddleButton
+                        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
                         onTapped: row.closeRequested(tab.index)
                     }
 
                     TapHandler {
                         acceptedButtons: Qt.RightButton
+                        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
                         onTapped: eventPoint => tab.requestMenu(eventPoint.position)
+                    }
+
+                    // Touch has no right button: a long press opens the same tab
+                    // menu. The button still emits clicked on release, so onClicked
+                    // checks touchLongPressed before switching tabs.
+                    TapHandler {
+                        acceptedDevices: PointerDevice.TouchScreen
+                        longPressThreshold: 0.5
+                        onLongPressed: {
+                            tab.touchLongPressed = true;
+                            tab.requestMenu(point.position);
+                        }
+                        onPressedChanged: {
+                            if (!pressed) {
+                                // The button's clicked lands on this release; clear after it.
+                                Qt.callLater(() => {
+                                    tab.touchLongPressed = false;
+                                });
+                            }
+                        }
                     }
 
                     Item {
