@@ -195,7 +195,11 @@ Rectangle {
             root.focusFromPointer();
             ripple.trigger(mouse.x, mouse.y);
         }
+        // A touch drag that the sidebar's flickable steals must not leave a
+        // ripple or hover layer stuck behind.
+        onCanceled: ripple.stop()
         onClicked: root.clicked(false)
+        onReleased: ripple.release()
     }
 
     FocusRing {
