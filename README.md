@@ -9,7 +9,7 @@
 > - Y900 touchscreen reports synthetic mouse/TouchPad events; handlers accept both Mouse and TouchPad and avoid double-toggle on the Y900 3x display.
 > - Consumed as QML submodule by Dux Shell and Dux Files; no standalone executable.
 >
-> **Branch**: `main` (`bcbf973`) · **Release**: pinned by [`desktop-2026.12.24.1`](https://github.com/KIDult2226/desktop-env-forks/releases/tag/desktop-2026.12.24.1) (`bcbf973`); old standalone snapshot releases were removed as superseded by the stack release.
+> **Branch**: `main` (`bcbf973`) · **Release**: pinned by [`desktop-2026.12.25.1`](https://github.com/KIDult2226/desktop-env-forks/releases/tag/desktop-2026.12.25.1) (`bcbf973`); old standalone snapshot releases were removed as superseded by the stack release.
 
 ---
 
