@@ -39,18 +39,19 @@ Row {
         }
     ]
     readonly property var current: keys.find(entry => entry.key === sortKey) ?? keys[0]
-    readonly property bool menuOpen: menuLoader.item?.menuVisible ?? false
+    readonly property DDropdown menu: menuLoader.item as DDropdown
+    readonly property bool menuOpen: menu?.menuVisible ?? false
 
     function openMenu() {
         if (!menuLoader.active)
             menuLoader.active = true;
-        menuLoader.item.currentValue = current.label;
-        menuLoader.item.openDropdownMenu();
+        menu.currentValue = current.label;
+        menu.openDropdownMenu();
     }
 
     function closeMenu() {
-        if (menuLoader.active)
-            menuLoader.item.closeDropdownMenu();
+        if (menu)
+            menu.closeDropdownMenu();
     }
 
     spacing: FileBrowserMetrics.navPairGap
@@ -129,21 +130,20 @@ Row {
 
             active: false
             asynchronous: false
-            source: "../Widgets/DDropdown.qml"
-            onLoaded: {
-                item.showTrigger = false;
-                item.popupAnchorItem = control;
-                item.focusReturnTarget = keySegment;
-                item.alignPopupRight = Qt.binding(() => !I18n.isRtl);
-                item.popupWidth = Qt.binding(() => Style.menuWidth);
-                item.options = Qt.binding(() => control.keys.map(entry => entry.label));
-                item.optionIcons = Qt.binding(() => control.keys.map(entry => entry.icon));
-                item.valueChanged.connect(value => {
-                    const index = item.options.indexOf(value);
+            sourceComponent: DDropdown {
+                showTrigger: false
+                popupAnchorItem: control
+                focusReturnTarget: keySegment
+                alignPopupRight: !I18n.isRtl
+                popupWidth: Style.menuWidth
+                options: control.keys.map(entry => entry.label)
+                optionIcons: control.keys.map(entry => entry.icon)
+                onValueChanged: value => {
+                    const index = control.menu.options.indexOf(value);
                     if (index < 0)
                         return;
                     control.sortKeySelected(control.keys[index].key);
-                });
+                }
             }
         }
     }
