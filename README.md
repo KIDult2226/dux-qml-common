@@ -9,7 +9,7 @@
 > - Y900 touchscreen reports synthetic mouse/TouchPad events; handlers accept both Mouse and TouchPad and avoid double-toggle on the Y900 3x display.
 > - Consumed as QML submodule by Dux Shell and Dux Files; no standalone executable.
 >
-> **Branch**: `main` (`bcbf973`) · **Release**: pinned by [`desktop-2026.12.25.1`](https://github.com/KIDult2226/desktop-env-forks/releases/tag/desktop-2026.12.25.1) (`bcbf973`); old standalone snapshot releases were removed as superseded by the stack release.
+> **Branch**: `main`, rebased on `duxlabs-dev/dux-qml-common` `bf6906c` · pinned by the `desktop-env-forks` stack releases; old standalone snapshot releases were removed as superseded by the stack release. Upstream PR #81 (`pr/touch-scroll`, `2d14b9c`) is kept untouched for history.
 
 ---
 
