@@ -82,13 +82,15 @@ DListView {
     keyNavigationEnabled: false
     activeFocusOnTab: false
     spacing: Style.groupedListGap
-    cacheBuffer: Math.max(0, height)
+    cacheBuffer: Math.max(0, Math.ceil(height))
     currentIndex: -1
-    reuseItems: false
+    reuseItems: true
     add: null
 
     delegate: FileRow {
         view: list
+        ListView.onPooled: poolGesture()
+        ListView.onReused: visible = true
     }
 
     WheelHandler {

@@ -44,6 +44,12 @@ StyledButton {
         surface.view.itemDragStarted(surface.index);
     }
 
+    function poolGesture() {
+        finishTouchGesture();
+        touchTap.longPressConsumed = false;
+        rowState.endPress();
+    }
+
     function finishTouchGesture() {
         touchDragArmed = false;
         touchDragStarted = false;
