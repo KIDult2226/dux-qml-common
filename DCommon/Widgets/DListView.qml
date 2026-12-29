@@ -219,7 +219,7 @@ ListView {
         vbar.hideTimer.stop();
     }
     onMovementEnded: {
-        if (listView.scrollController.busy)
+        if (scrollController.busy)
             return;
         isUserScrolling = false;
         vbar.hideTimer.restart();

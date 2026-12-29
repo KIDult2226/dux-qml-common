@@ -34,3 +34,12 @@ test("DFlickable and DListView feed and replace Flickable inertia", () => {
         assert.doesNotMatch(source, /if \((listView|flickable)\.flicking\)/, file);
     }
 });
+
+test("scroll controller is referenced by id, never as an item property", () => {
+    for (const file of ["DCommon/Widgets/DFlickable.qml", "DCommon/Widgets/DListView.qml"]) {
+        const source = read(file);
+        assert.doesNotMatch(source, /(?:listView|flickable)\.scrollController/, file);
+        assert.match(source, /Connections\s*\{\s*target:\s*scrollController/, file);
+    }
+    assert.match(read("DCommon/Widgets/DListView.qml"), /onMovementEnded:\s*\{\s*if \(scrollController\.busy\)/);
+});
