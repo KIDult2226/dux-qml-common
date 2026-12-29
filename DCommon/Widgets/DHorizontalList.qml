@@ -26,6 +26,7 @@ ListView {
     orientation: ListView.Horizontal
     flickableDirection: Flickable.HorizontalFlick
     boundsBehavior: Flickable.StopAtBounds
+    synchronousDrag: true
     clip: true
     reuseItems: true
 

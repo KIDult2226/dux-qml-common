@@ -39,6 +39,7 @@ GridView {
     boundsBehavior: Flickable.StopAtBounds
     boundsMovement: Flickable.FollowBoundsBehavior
     pressDelay: 0
+    synchronousDrag: true
     flickableDirection: Flickable.VerticalFlick
 
     onMovementStarted: {

@@ -39,18 +39,34 @@ QtObject {
     }
 
     function retarget(v) {
+        retargetWithVelocity(v, velocity);
+    }
+
+    // Carries a gesture's release velocity into the spring instead of starting from rest.
+    function retargetWithVelocity(v, initialVelocity) {
         if (!enabled || effectiveReducedMotion) {
             snapTo(v);
             return;
         }
-        if (target === v && !_running)
+        if (!Number.isFinite(initialVelocity))
+            initialVelocity = 0;
+        if (target === v && !_running && Math.abs(initialVelocity) <= velocityEpsilon && Math.abs(value - v) <= positionEpsilon) {
+            value = v;
+            velocity = 0;
             return;
+        }
         target = v;
+        velocity = initialVelocity;
         const tau = timeConstantMs;
-        const distance = Math.abs(target - value);
+        const distance = Math.max(Math.abs(target - value), Math.abs(velocity) * tau / 1000);
         settleDurationMs = tau > 0 ? Math.round(Math.max(tau * 3, tau * Math.log(Math.max(distance, positionEpsilon) / positionEpsilon))) : 0;
-        if (!isSettled())
+        if (!isSettled()) {
             _running = true;
+            return;
+        }
+        value = target;
+        velocity = 0;
+        _running = false;
     }
 
     function advance(rawFrameTime) {

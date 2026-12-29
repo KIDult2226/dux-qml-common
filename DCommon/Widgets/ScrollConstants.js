@@ -11,4 +11,6 @@ const momentumStopThreshold = 5;
 const velocitySampleWindowMs = 100;
 const momentumTimeThreshold = 50;
 const flickDeceleration = 1500;
-const maximumFlickVelocity = 2000;
+// Touch flings peak higher than a wheel notch; the Flickable caps its own
+// velocity here while DFlickable still damps momentum for trackpads separately.
+const maximumFlickVelocity = 7000;
