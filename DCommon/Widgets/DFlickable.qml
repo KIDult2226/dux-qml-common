@@ -22,7 +22,7 @@ Flickable {
     property real revealInsetTop: fadeInset
 
     function revealRange(top, bottom) {
-        contentY = Reveal.contentYFor(flickable, top, bottom, revealInsetTop);
+        scrollController.scrollToY(Reveal.contentYFor(flickable, top, bottom, revealInsetTop), true);
     }
     property real mouseWheelSpeed: Scroll.mouseWheelSpeed
     property bool wheelEnabled: true
@@ -32,6 +32,12 @@ Flickable {
     property real friction: Scroll.friction
     property bool _scrollBarActive: false
     readonly property var _bar: horizontal ? hbar : vbar
+
+    DScrollController {
+        id: scrollController
+        view: flickable
+        reduceMotion: Style.reduceMotion
+    }
 
     function _axisPos() {
         return horizontal ? contentX : contentY;
@@ -83,6 +89,7 @@ Flickable {
                 event.accepted = false;
                 return;
             }
+            scrollController.stop();
             flickable._bar._scrollBarActive = true;
             flickable._bar.hideTimer.restart();
 
@@ -105,9 +112,7 @@ Flickable {
                 const lines = Math.round(Math.abs(deltaY) / 120);
                 const scrollAmount = (deltaY > 0 ? -lines : lines) * flickable.mouseWheelSpeed;
 
-                if (flickable.flicking) {
-                    flickable.cancelFlick();
-                }
+                scrollController.stop();
 
                 flickable._scrollTo(flickable._axisPos() + scrollAmount);
             } else if (kind === WheelInput.Kind.highResWheel) {
@@ -120,9 +125,7 @@ Flickable {
 
                 const delta = deltaY / 8 * touchpadSpeed;
 
-                if (flickable.flicking) {
-                    flickable.cancelFlick();
-                }
+                scrollController.stop();
 
                 flickable._scrollTo(flickable._axisPos() - delta);
             } else if (kind === WheelInput.Kind.touchpad) {
@@ -146,9 +149,7 @@ Flickable {
                     momentum = 0;
                 }
 
-                if (flickable.flicking) {
-                    flickable.cancelFlick();
-                }
+                scrollController.stop();
 
                 flickable._scrollTo(flickable._axisPos() - delta);
             }
@@ -197,12 +198,68 @@ Flickable {
         wheelHandler.handleWheel(event);
     }
 
+    function _handlePointerPress() {
+        scrollController.interrupt();
+        if (momentumAnim.running) {
+            momentumAnim.running = false;
+            momentumVelocity = 0;
+            wheelHandler.momentum = 0;
+            wheelHandler.velocitySamples = [];
+            isMomentumActive = false;
+        }
+    }
+
+    Connections {
+        target: scrollController
+        function onBusyChanged() {
+            if (scrollController.busy) {
+                flickable._bar._scrollBarActive = true;
+                flickable._bar.hideTimer.stop();
+                flickable.isMomentumActive = true;
+            } else {
+                flickable.isMomentumActive = momentumAnim.running;
+                if (!flickable.isMomentumActive)
+                    flickable._bar.hideTimer.restart();
+            }
+        }
+    }
+
+    DragHandler {
+        id: pointerDrag
+        target: null
+        enabled: flickable.interactive && flickable.enabled && scrollController.scrollable
+        xAxis.enabled: scrollController.allowX
+        yAxis.enabled: scrollController.allowY
+        acceptedButtons: Qt.LeftButton
+        grabPermissions: PointerHandler.CanTakeOverFromItems | PointerHandler.ApprovesCancellation
+        property bool _started: false
+
+        onGrabChanged: (transition, point) => {
+            if (transition === PointerDevice.GrabPassive)
+                flickable._handlePointerPress();
+        }
+        onActiveChanged: {
+            if (active) {
+                _started = scrollController.beginDrag(centroid.scenePressPosition.x, centroid.scenePressPosition.y,
+                                                      centroid.scenePosition.x, centroid.scenePosition.y, Date.now());
+            } else if (_started) {
+                _started = false;
+                scrollController.endDrag(Date.now());
+            }
+        }
+        onCentroidChanged: {
+            if (active && _started)
+                scrollController.moveDrag(centroid.scenePosition.x, centroid.scenePosition.y, Date.now());
+        }
+    }
+
     function forwardWheelEnd() {
         wheelHandler.release();
     }
 
     function stopMomentum() {
         cancelFlick();
+        scrollController.stop();
         momentumAnim.running = false;
         isMomentumActive = false;
         momentumVelocity = 0;
@@ -264,4 +321,20 @@ Flickable {
         targetFlickable: flickable
         allowed: flickable.showScrollBar && flickable.horizontal
     }
+    Connections {
+        target: vbar
+        function onPressedChanged() {
+            if (vbar.pressed)
+                scrollController.stop();
+        }
+    }
+
+    Connections {
+        target: hbar
+        function onPressedChanged() {
+            if (hbar.pressed)
+                scrollController.stop();
+        }
+    }
+
 }
