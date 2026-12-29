@@ -13,15 +13,11 @@ test("flick velocity stays paired with flick deceleration", () => {
     assert.equal(Number(deceleration[1]), 1500);
 });
 
-test("shared scroll containers keep synchronous drag opt-in", () => {
-    for (const file of [
-        "DCommon/Widgets/DFlickable.qml",
-        "DCommon/Widgets/DListView.qml",
-        "DCommon/Widgets/DGridView.qml",
-        "DCommon/Widgets/DHorizontalList.qml"
-    ]) {
+test("synchronous drag is limited to the accelerated pointer views", () => {
+    for (const file of ["DCommon/Widgets/DFlickable.qml", "DCommon/Widgets/DListView.qml"])
+        assert.match(read(file), /^\s*synchronousDrag:\s*true\s*$/m, file);
+    for (const file of ["DCommon/Widgets/DGridView.qml", "DCommon/Widgets/DHorizontalList.qml"])
         assert.doesNotMatch(read(file), /^\s*synchronousDrag\s*:/m, file);
-    }
 });
 
 test("plain retarget keeps its original side-effect-free contract", () => {

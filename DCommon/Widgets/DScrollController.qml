@@ -1,12 +1,12 @@
 import QtQuick
 import Quickshell.Widgets
 
-// Touch scrolling pipeline shared by DFlickable and DListView.
-// Pointer movement stays synchronous in the view; release hands off to the
-// C++ spline OverScroller, with drag overscroll damped through StretchEdgeEffect
-// and programmatic reveal using SpringValue. All frame updates happen in one
-// FrameAnimation callback so the render loop sees at most one position write
-// per frame.
+// Touch scrolling acceleration for DFlickable and DListView.
+// The built-in Flickable keeps synchronous drag; its drag samples feed the C++
+// resampler/tracker, and release cancels Qt's own inertia in favor of the
+// AOSP-spline OverScroller driven from one display-rate FrameAnimation.
+// Fling overscroll is damped through StretchEdgeEffect, and programmatic
+// reveal uses SpringValue.
 QtObject {
     id: root
 
@@ -17,21 +17,19 @@ QtObject {
     property real edgeMaxStretch: 0.12
     property real edgeResistance: 160
 
-    // 0 idle, 1 drag, 2 fling, 3 edge rebound, 4 reveal spring
+    // 0 idle, 2 fling, 4 reveal spring
     property int _mode: 0
+    property bool _tracking: false
     property string _axis: "y"
-    property real _dragStartPos: 0
-    property real _dragBaseX: 0
-    property real _dragBaseY: 0
-    property real _lastRawPos: 0
-    property real _lastExcess: 0
-    property real _edgeBound: 0
-    property real _edgeDim: 0
+    property string _edgeAxis: "y"
+    property real _lastExcessX: 0
+    property real _lastExcessY: 0
     property double _lastTickMs: 0
 
-    readonly property bool busy: _mode !== 0
-    readonly property bool dragging: _mode === 1
-    readonly property bool inertiaActive: _mode === 2 || _mode === 3
+    readonly property bool busy: _tracking || _mode !== 0
+    readonly property bool dragging: _tracking
+    readonly property bool inertiaActive: _mode === 2
+    readonly property bool interruptible: _mode === 2 || _mode === 4
 
     readonly property int _direction: view ? view.flickableDirection : Flickable.VerticalFlick
     readonly property bool allowX: {
@@ -57,12 +55,22 @@ QtObject {
     signal interrupted()
     signal dragStarted()
     signal dragEnded()
+    signal flingStarted()
+    signal flingFinished()
 
-    property TouchResampler resampler: TouchResampler {
+    property TouchResampler resamplerX: TouchResampler {
         intervalMs: 8
         maxGapMs: 120
     }
-    property VelocityTracker tracker: VelocityTracker {
+    property TouchResampler resamplerY: TouchResampler {
+        intervalMs: 8
+        maxGapMs: 120
+    }
+    property VelocityTracker trackerX: VelocityTracker {
+        horizonMs: 80
+        maxVelocity: root.maxFlingVelocity
+    }
+    property VelocityTracker trackerY: VelocityTracker {
         horizonMs: 80
         maxVelocity: root.maxFlingVelocity
     }
@@ -93,7 +101,7 @@ QtObject {
         reduceMotion: root.reduceMotion
     }
     property FrameAnimation ticker: FrameAnimation {
-        running: root._mode === 2 || root._mode === 3 || root._mode === 4
+        running: root._mode === 2 || root._mode === 4
         onTriggered: root._tick()
     }
 
@@ -127,169 +135,229 @@ QtObject {
         return Math.max(min, min + view.contentHeight - view.height);
     }
 
-    function _dimension() {
+    function _minX() {
+        return view ? view.originX : 0;
+    }
+
+    function _maxX() {
         if (!view)
-            return 1;
-        return Math.max(1, root._axis === "x" ? view.width : view.height);
+            return 0;
+        const min = root._minX();
+        return Math.max(min, min + view.contentWidth - view.width);
     }
 
-    function _chooseAxis(dx, dy) {
-        if (root.allowX && root.allowY)
-            return Math.abs(dx) > Math.abs(dy) ? "x" : "y";
-        return root.allowX ? "x" : "y";
+    function _minY() {
+        return view ? view.originY : 0;
     }
 
-    function _feed(rawPos, now) {
-        const points = root.resampler.addSample(rawPos, 0, now);
-        for (let i = 0; i < points.length; ++i) {
-            const point = points[i];
-            root.tracker.addSample(point.x, 0, point.time);
+    function _maxY() {
+        if (!view)
+            return 0;
+        const min = root._minY();
+        return Math.max(min, min + view.contentHeight - view.height);
+    }
+
+    function _feed(xPos, yPos, now) {
+        const xPoints = root.resamplerX.addSample(xPos, 0, now);
+        for (let i = 0; i < xPoints.length; ++i) {
+            const point = xPoints[i];
+            root.trackerX.addSample(point.x, 0, point.time);
+        }
+        const yPoints = root.resamplerY.addSample(yPos, 0, now);
+        for (let i = 0; i < yPoints.length; ++i) {
+            const point = yPoints[i];
+            root.trackerY.addSample(point.x, 0, point.time);
         }
     }
 
-    function _applyRaw(rawPos, now) {
-        root._lastRawPos = rawPos;
-        const min = root._minPos();
-        const max = root._maxPos();
-        const clamped = Math.max(min, Math.min(max, rawPos));
-        const excess = rawPos - clamped;
-        if (excess !== 0) {
-            const delta = excess - root._lastExcess;
-            if (delta !== 0)
-                root.edge.pullBy(delta);
-            root._lastExcess = excess;
-            root._edgeBound = rawPos < min ? min : max;
-            root._edgeDim = root._dimension();
-            root._setAxisPos(clamped + root.edge.stretch * root._edgeDim);
-        } else {
-            if (root._lastExcess !== 0)
-                root.edge.reset();
-            root._lastExcess = 0;
-            root._setAxisPos(clamped);
+    function _resetSampling() {
+        root.resamplerX.reset();
+        root.resamplerY.reset();
+        root.trackerX.reset();
+        root.trackerY.reset();
+    }
+
+    function _resetEdge() {
+        root.edge.reset();
+        root._lastExcessX = 0;
+        root._lastExcessY = 0;
+    }
+
+    function beginTrack(now) {
+        if (!view)
+            return;
+        if (root._mode !== 0)
+            root.interrupt();
+        root._tracking = true;
+        root._resetSampling();
+        root._resetEdge();
+        root._feed(view.contentX, view.contentY, now);
+        root.dragStarted();
+    }
+
+    function track(now) {
+        if (!root._tracking || !view)
+            return;
+        root._feed(view.contentX, view.contentY, now);
+    }
+
+    function _flushTrack(now) {
+        const xTrailing = root.resamplerX.flush();
+        for (let i = 0; i < xTrailing.length; ++i) {
+            const point = xTrailing[i];
+            root.trackerX.addSample(point.x, 0, point.time);
         }
-        root._feed(rawPos, now);
+        const yTrailing = root.resamplerY.flush();
+        for (let i = 0; i < yTrailing.length; ++i) {
+            const point = yTrailing[i];
+            root.trackerY.addSample(point.x, 0, point.time);
+        }
+        root.trackerX.addSample(view.contentX, 0, now);
+        root.trackerY.addSample(view.contentY, 0, now);
+    }
+
+    function endTrack(now) {
+        if (!root._tracking || !view)
+            return;
+        root._tracking = false;
+        root._flushTrack(now);
+        let velocityX = root.allowX ? root.trackerX.velocityX : 0;
+        let velocityY = root.allowY ? root.trackerY.velocityX : 0;
+        root._resetSampling();
+        root._resetEdge();
+        root._startFling(velocityX, velocityY, now);
+        root.dragEnded();
+    }
+
+    function adoptFlick(velocityX, velocityY, now) {
+        if (root._mode !== 0)
+            return;
+        root._startFling(root.allowX ? velocityX : 0, root.allowY ? velocityY : 0, now);
+    }
+
+    function _startFling(velocityX, velocityY, now) {
+        if (!view || root.reduceMotion) {
+            root._mode = 0;
+            return;
+        }
+        const minX = root._minX();
+        const maxX = root._maxX();
+        const minY = root._minY();
+        const maxY = root._maxY();
+        const canX = root.allowX && maxX > minX + 0.5 && Math.abs(velocityX) >= root.minFlingVelocity;
+        const canY = root.allowY && maxY > minY + 0.5 && Math.abs(velocityY) >= root.minFlingVelocity;
+        if (!canX && !canY) {
+            root._mode = 0;
+            return;
+        }
+        if (!canX)
+            velocityX = 0;
+        if (!canY)
+            velocityY = 0;
+        root.scroller.fling(view.contentX, view.contentY, velocityX, velocityY,
+                            minX, maxX, minY, maxY, now);
+        if (root.scroller.finished) {
+            root._mode = 0;
+            return;
+        }
+        root._lastTickMs = now;
+        root._mode = 2;
+        root.flingStarted();
     }
 
     function interrupt() {
-        if (!view || root._mode === 0)
+        if (!view)
             return;
+        if (!root.busy) {
+            root._resetEdge();
+            return;
+        }
         const previous = root._mode;
+        root._tracking = false;
         if (previous === 4) {
             root.revealSpring.snapTo(root._axisPos());
-        } else if (previous === 3) {
-            root.edge.reset();
-            root._setAxisPos(root._edgeBound);
         } else if (previous === 2) {
             root.scroller.abortAnimation();
-            const min = root._minPos();
-            const max = root._maxPos();
-            const pos = root._axisPos();
-            if (pos < min || pos > max)
-                root._setAxisPos(Math.max(min, Math.min(max, pos)));
         }
         root._mode = 0;
-        root._lastExcess = 0;
-        root.edge.reset();
-        root.resampler.reset();
-        root.tracker.reset();
+        root._resetEdge();
+        root._resetSampling();
+        const minX = root._minX();
+        const maxX = root._maxX();
+        const minY = root._minY();
+        const maxY = root._maxY();
+        if (view.contentX < minX || view.contentX > maxX)
+            view.contentX = Math.max(minX, Math.min(maxX, view.contentX));
+        if (view.contentY < minY || view.contentY > maxY)
+            view.contentY = Math.max(minY, Math.min(maxY, view.contentY));
+        if (previous === 2)
+            root.flingFinished();
         root.interrupted();
     }
 
     function stop() {
-        if (root._mode === 1) {
-            root._mode = 0;
-            root._lastExcess = 0;
-            root.edge.reset();
-            root.resampler.reset();
-            root.tracker.reset();
+        if (!root.busy)
+            return;
+        const wasTracking = root._tracking;
+        const wasFling = root._mode === 2;
+        root._tracking = false;
+        root._mode = 0;
+        root._resetEdge();
+        root._resetSampling();
+        if (wasFling)
+            root.flingFinished();
+        if (wasTracking)
             root.dragEnded();
+        root.interrupted();
+    }
+
+    function _updateFlingPosition() {
+        const minX = root._minX();
+        const maxX = root._maxX();
+        const minY = root._minY();
+        const maxY = root._maxY();
+        let x = root.scroller.x;
+        let y = root.scroller.y;
+        const excessX = x < minX ? x - minX : (x > maxX ? x - maxX : 0);
+        const excessY = y < minY ? y - minY : (y > maxY ? y - maxY : 0);
+        if (excessX === 0 && excessY === 0) {
+            if (root.edge.stretch !== 0 || root._lastExcessX !== 0 || root._lastExcessY !== 0)
+                root._resetEdge();
+            view.contentX = x;
+            view.contentY = y;
             return;
         }
-        root.interrupt();
-    }
-
-    function beginDrag(pressX, pressY, sceneX, sceneY, now) {
-        if (!view)
-            return false;
-        if (root._mode !== 0)
-            root.interrupt();
-        const axis = root._chooseAxis(pressX - sceneX, pressY - sceneY);
-        if (axis === "x" && !root.allowX)
-            return false;
-        if (axis === "y" && !root.allowY)
-            return false;
-        root._axis = axis;
-        root._dragStartPos = root._axisPos();
-        root._dragBaseX = pressX;
-        root._dragBaseY = pressY;
-        root._lastRawPos = root._dragStartPos;
-        root._lastExcess = 0;
-        root.edge.reset();
-        root.resampler.reset();
-        root.tracker.reset();
-        root._mode = 1;
-        const initialDelta = axis === "x" ? pressX - sceneX : pressY - sceneY;
-        root._applyRaw(root._dragStartPos + initialDelta, now);
-        root.dragStarted();
-        return true;
-    }
-
-    function moveDrag(sceneX, sceneY, now) {
-        if (root._mode !== 1)
-            return;
-        const delta = root._axis === "x" ? root._dragBaseX - sceneX : root._dragBaseY - sceneY;
-        root._applyRaw(root._dragStartPos + delta, now);
-    }
-
-    function endDrag(now) {
-        if (root._mode !== 1)
-            return;
-        const trailing = root.resampler.flush();
-        for (let i = 0; i < trailing.length; ++i) {
-            const point = trailing[i];
-            root.tracker.addSample(point.x, 0, point.time);
+        const useY = Math.abs(excessY) >= Math.abs(excessX);
+        const axis = useY ? "y" : "x";
+        const excess = useY ? excessY : excessX;
+        if (axis !== root._edgeAxis) {
+            root._resetEdge();
+            root._edgeAxis = axis;
         }
-        root.tracker.addSample(root._lastRawPos, 0, now);
-        const velocity = root.tracker.velocityX;
-        if (root._lastExcess !== 0) {
-            root.edge.release(velocity, now);
-            if (root.edge.animating) {
-                root._lastTickMs = now;
-                root._mode = 3;
-            } else {
-                root.edge.reset();
-                root._setAxisPos(root._edgeBound);
-                root._mode = 0;
-            }
+        const last = useY ? root._lastExcessY : root._lastExcessX;
+        if (excess !== last) {
+            root.edge.pullBy(excess - last);
+            if (useY)
+                root._lastExcessY = excess;
+            else
+                root._lastExcessX = excess;
+        }
+        const dimension = Math.max(1, useY ? view.height : view.width);
+        if (useY) {
+            const clampedY = Math.max(minY, Math.min(maxY, y));
+            view.contentX = x;
+            view.contentY = clampedY + root.edge.stretch * dimension;
         } else {
-            const min = root._minPos();
-            const max = root._maxPos();
-            const pos = root._axisPos();
-            if (!root.reduceMotion && Math.abs(velocity) >= root.minFlingVelocity && max > min + 0.5) {
-                if (root._axis === "x")
-                    root.scroller.fling(pos, 0, velocity, 0, min, max, 0, 0, now);
-                else
-                    root.scroller.fling(0, pos, 0, velocity, 0, 0, min, max, now);
-                if (root.scroller.finished)
-                    root._mode = 0;
-                else {
-                    root._lastTickMs = now;
-                    root._mode = 2;
-                }
-            } else {
-                root._mode = 0;
-            }
+            const clampedX = Math.max(minX, Math.min(maxX, x));
+            view.contentX = clampedX + root.edge.stretch * dimension;
+            view.contentY = y;
         }
-        root.resampler.reset();
-        root.tracker.reset();
-        root._lastExcess = 0;
-        root.dragEnded();
     }
 
     function scrollToAxis(axis, pos, animated) {
         if (!view)
             return;
-        if (root._mode === 1)
+        if (root._tracking)
             return;
         if (root._mode !== 0)
             root.interrupt();
@@ -327,23 +395,13 @@ QtObject {
         const now = Date.now();
         if (root._mode === 2) {
             const alive = root.scroller.update(now);
-            root._setAxisPos(root._axis === "x" ? root.scroller.x : root.scroller.y);
+            root._updateFlingPosition();
             if (!alive || root.scroller.finished) {
-                root._setAxisPos(root._axis === "x" ? root.scroller.x : root.scroller.y);
+                view.contentX = root.scroller.x;
+                view.contentY = root.scroller.y;
+                root._resetEdge();
                 root._mode = 0;
-            }
-            return;
-        }
-        if (root._mode === 3) {
-            const alive = root.edge.advance(now);
-            if (root._axis === "x")
-                view.contentX = root._edgeBound + root.edge.stretch * root._edgeDim;
-            else
-                view.contentY = root._edgeBound + root.edge.stretch * root._edgeDim;
-            if (!alive) {
-                root._setAxisPos(root._edgeBound);
-                root._lastExcess = 0;
-                root._mode = 0;
+                root.flingFinished();
             }
             return;
         }

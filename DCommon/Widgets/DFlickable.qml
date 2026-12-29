@@ -60,6 +60,7 @@ Flickable {
     boundsBehavior: Flickable.StopAtBounds
     boundsMovement: Flickable.FollowBoundsBehavior
     pressDelay: 0
+    synchronousDrag: true
     flickableDirection: horizontal ? Flickable.HorizontalFlick : Flickable.VerticalFlick
 
     WheelHandler {
@@ -209,6 +210,39 @@ Flickable {
         }
     }
 
+    onDraggingChanged: {
+        if (dragging)
+            scrollController.beginTrack(Date.now());
+        else
+            scrollController.endTrack(Date.now());
+    }
+
+    onContentXChanged: {
+        if (dragging)
+            scrollController.track(Date.now());
+    }
+
+    onContentYChanged: {
+        if (dragging)
+            scrollController.track(Date.now());
+    }
+
+    onFlickStarted: {
+        if (!scrollController.inertiaActive)
+            scrollController.adoptFlick(horizontalVelocity, verticalVelocity, Date.now());
+        cancelFlick();
+    }
+
+    TapHandler {
+        id: stopMotionTap
+        target: null
+        enabled: scrollController.interruptible || momentumAnim.running
+        onPressedChanged: {
+            if (pressed)
+                flickable._handlePointerPress();
+        }
+    }
+
     Connections {
         target: scrollController
         function onBusyChanged() {
@@ -221,35 +255,6 @@ Flickable {
                 if (!flickable.isMomentumActive)
                     flickable._bar.hideTimer.restart();
             }
-        }
-    }
-
-    DragHandler {
-        id: pointerDrag
-        target: null
-        enabled: flickable.interactive && flickable.enabled && scrollController.scrollable
-        xAxis.enabled: scrollController.allowX
-        yAxis.enabled: scrollController.allowY
-        acceptedButtons: Qt.LeftButton
-        grabPermissions: PointerHandler.CanTakeOverFromItems | PointerHandler.ApprovesCancellation
-        property bool _started: false
-
-        onGrabChanged: (transition, point) => {
-            if (transition === PointerDevice.GrabPassive)
-                flickable._handlePointerPress();
-        }
-        onActiveChanged: {
-            if (active) {
-                _started = scrollController.beginDrag(centroid.scenePressPosition.x, centroid.scenePressPosition.y,
-                                                      centroid.scenePosition.x, centroid.scenePosition.y, Date.now());
-            } else if (_started) {
-                _started = false;
-                scrollController.endDrag(Date.now());
-            }
-        }
-        onCentroidChanged: {
-            if (active && _started)
-                scrollController.moveDrag(centroid.scenePosition.x, centroid.scenePosition.y, Date.now());
         }
     }
 

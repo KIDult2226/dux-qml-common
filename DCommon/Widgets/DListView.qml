@@ -165,6 +165,7 @@ ListView {
     boundsBehavior: Flickable.StopAtBounds
     boundsMovement: Flickable.FollowBoundsBehavior
     pressDelay: 0
+    synchronousDrag: true
     flickableDirection: Flickable.VerticalFlick
 
     // A released delegate keeps painting at its old spot until deleteLater runs; Qt marks it with index -1.
@@ -218,6 +219,8 @@ ListView {
         vbar.hideTimer.stop();
     }
     onMovementEnded: {
+        if (listView.scrollController.busy)
+            return;
         isUserScrolling = false;
         vbar.hideTimer.restart();
     }
@@ -227,6 +230,8 @@ ListView {
             savedY = contentY;
         }
         justChanged = false;
+        if (dragging)
+            scrollController.track(Date.now());
     }
 
     property real _lastOriginY: 0
@@ -289,6 +294,34 @@ ListView {
         }
     }
 
+    onDraggingChanged: {
+        if (dragging)
+            scrollController.beginTrack(Date.now());
+        else
+            scrollController.endTrack(Date.now());
+    }
+
+    onContentXChanged: {
+        if (dragging)
+            scrollController.track(Date.now());
+    }
+
+    onFlickStarted: {
+        if (!scrollController.inertiaActive)
+            scrollController.adoptFlick(horizontalVelocity, verticalVelocity, Date.now());
+        cancelFlick();
+    }
+
+    TapHandler {
+        id: stopMotionTap
+        target: null
+        enabled: scrollController.interruptible || momentumAnim.running
+        onPressedChanged: {
+            if (pressed)
+                listView._handlePointerPress();
+        }
+    }
+
     Connections {
         target: scrollController
         function onBusyChanged() {
@@ -303,35 +336,6 @@ ListView {
                 if (!listView.isMomentumActive)
                     vbar.hideTimer.restart();
             }
-        }
-    }
-
-    DragHandler {
-        id: pointerDrag
-        target: null
-        enabled: listView.interactive && listView.enabled && scrollController.scrollable
-        xAxis.enabled: scrollController.allowX
-        yAxis.enabled: scrollController.allowY
-        acceptedButtons: Qt.LeftButton
-        grabPermissions: PointerHandler.CanTakeOverFromItems | PointerHandler.ApprovesCancellation
-        property bool _started: false
-
-        onGrabChanged: (transition, point) => {
-            if (transition === PointerDevice.GrabPassive)
-                listView._handlePointerPress();
-        }
-        onActiveChanged: {
-            if (active) {
-                _started = scrollController.beginDrag(centroid.scenePressPosition.x, centroid.scenePressPosition.y,
-                                                      centroid.scenePosition.x, centroid.scenePosition.y, Date.now());
-            } else if (_started) {
-                _started = false;
-                scrollController.endDrag(Date.now());
-            }
-        }
-        onCentroidChanged: {
-            if (active && _started)
-                scrollController.moveDrag(centroid.scenePosition.x, centroid.scenePosition.y, Date.now());
         }
     }
 
