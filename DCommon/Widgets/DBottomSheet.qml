@@ -183,17 +183,16 @@ FocusScope {
         }
     }
 
-    SpringMotion {
-        id: motion
-        enabled: root.animationsEnabled
-        stiffness: root._sheetSpring.stiffness
-        damping: root._sheetSpring.damping
-        mass: root._sheetSpring.mass
-        positionEpsilon: 0.5
-        velocityEpsilon: 1
-    }
-
     data: [
+        SpringMotion {
+            id: motion
+            enabled: root.animationsEnabled
+            stiffness: root._sheetSpring.stiffness
+            damping: root._sheetSpring.damping
+            mass: root._sheetSpring.mass
+            positionEpsilon: 0.5
+            velocityEpsilon: 1
+        },
         Timer {
             id: containFocusTimer
             interval: 0

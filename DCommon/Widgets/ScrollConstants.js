@@ -11,6 +11,6 @@ const momentumStopThreshold = 5;
 const velocitySampleWindowMs = 100;
 const momentumTimeThreshold = 50;
 const flickDeceleration = 1500;
-// Touch flings peak higher than a wheel notch; the Flickable caps its own
-// velocity here while DFlickable still damps momentum for trackpads separately.
-const maximumFlickVelocity = 7000;
+// Keep paired with flickDeceleration: raising only this cap makes a fling travel
+// quadratically farther and stay active for seconds, which regressed the tablet.
+const maximumFlickVelocity = 2000;

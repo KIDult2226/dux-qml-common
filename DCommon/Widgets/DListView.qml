@@ -157,7 +157,6 @@ ListView {
     boundsBehavior: Flickable.StopAtBounds
     boundsMovement: Flickable.FollowBoundsBehavior
     pressDelay: 0
-    synchronousDrag: true
     flickableDirection: Flickable.VerticalFlick
 
     // A released delegate keeps painting at its old spot until deleteLater runs; Qt marks it with index -1.
