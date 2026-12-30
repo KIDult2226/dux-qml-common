@@ -172,6 +172,10 @@ ListView {
         x: scrollController.visualOffsetX
         y: scrollController.visualOffsetY
     }
+    // DEdgeFadeGeometry samples contentItem with mapFromItem, which includes this
+    // transform; these properties re-evaluate its binding while it animates.
+    readonly property real overscrollOffsetX: scrollController.visualOffsetX
+    readonly property real overscrollOffsetY: scrollController.visualOffsetY
     flickableDirection: Flickable.VerticalFlick
     Component.onCompleted: contentItem.transform = [_overscrollTranslate]
 

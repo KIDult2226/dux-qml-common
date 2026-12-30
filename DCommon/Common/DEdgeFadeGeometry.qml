@@ -32,10 +32,16 @@ QtObject {
         const rows = Math.max(1, Math.round(strip.height * pixelRatio));
         return Qt.rect(left / pixelRatio - at.x, (seam - rows) / pixelRatio - at.y, Math.max(1, right - left), rows);
     }
-    readonly property point viewportOrigin: {
+    readonly property point origin: {
         void viewTransform.transform;
         void view.parent;
-        return view.mapFromItem(strip, grid.x, grid.y);
+        void view.contentX;
+        void view.contentY;
+        // DFlickable/DListView translate contentItem for overscroll. mapFromItem
+        // includes the content item's transform and position, so the sampled
+        // edge-fade strip follows the content instead of staying on the old slice.
+        void view.overscrollOffsetX;
+        void view.overscrollOffsetY;
+        return view.contentItem.mapFromItem(strip, grid.x, grid.y);
     }
-    readonly property point origin: Qt.point(viewportOrigin.x + view.contentX, viewportOrigin.y + view.contentY)
 }
