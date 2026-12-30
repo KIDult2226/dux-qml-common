@@ -22,7 +22,7 @@ Flickable {
     property real revealInsetTop: fadeInset
 
     function revealRange(top, bottom) {
-        contentY = Reveal.contentYFor(flickable, top, bottom, revealInsetTop);
+        scrollController.scrollToY(Reveal.contentYFor(flickable, top, bottom, revealInsetTop), true);
     }
     property real mouseWheelSpeed: Scroll.mouseWheelSpeed
     property bool wheelEnabled: true
@@ -32,6 +32,12 @@ Flickable {
     property real friction: Scroll.friction
     property bool _scrollBarActive: false
     readonly property var _bar: horizontal ? hbar : vbar
+
+    DScrollController {
+        id: scrollController
+        view: flickable
+        reduceMotion: Style.reduceMotion
+    }
 
     function _axisPos() {
         return horizontal ? contentX : contentY;
@@ -51,10 +57,22 @@ Flickable {
 
     flickDeceleration: Scroll.flickDeceleration
     maximumFlickVelocity: Scroll.maximumFlickVelocity
-    boundsBehavior: Flickable.StopAtBounds
+    boundsBehavior: Flickable.DragOverBounds
     boundsMovement: Flickable.FollowBoundsBehavior
     pressDelay: 0
+    synchronousDrag: true
+    // Raw drag keeps Flickable's own overscroll coordinates; the controller maps
+    // them through StretchEdgeEffect and applies the damped offset here.
+    property Translate _overscrollTranslate: Translate {
+        x: scrollController.visualOffsetX
+        y: scrollController.visualOffsetY
+    }
+    // DEdgeFadeGeometry samples contentItem with mapFromItem, which includes this
+    // transform; these properties re-evaluate its binding while it animates.
+    readonly property real overscrollOffsetX: scrollController.visualOffsetX
+    readonly property real overscrollOffsetY: scrollController.visualOffsetY
     flickableDirection: horizontal ? Flickable.HorizontalFlick : Flickable.VerticalFlick
+    Component.onCompleted: contentItem.transform = [_overscrollTranslate]
 
     WheelHandler {
         id: wheelHandler
@@ -83,6 +101,7 @@ Flickable {
                 event.accepted = false;
                 return;
             }
+            scrollController.stop();
             flickable._bar._scrollBarActive = true;
             flickable._bar.hideTimer.restart();
 
@@ -105,9 +124,7 @@ Flickable {
                 const lines = Math.round(Math.abs(deltaY) / 120);
                 const scrollAmount = (deltaY > 0 ? -lines : lines) * flickable.mouseWheelSpeed;
 
-                if (flickable.flicking) {
-                    flickable.cancelFlick();
-                }
+                scrollController.stop();
 
                 flickable._scrollTo(flickable._axisPos() + scrollAmount);
             } else if (kind === WheelInput.Kind.highResWheel) {
@@ -120,9 +137,7 @@ Flickable {
 
                 const delta = deltaY / 8 * touchpadSpeed;
 
-                if (flickable.flicking) {
-                    flickable.cancelFlick();
-                }
+                scrollController.stop();
 
                 flickable._scrollTo(flickable._axisPos() - delta);
             } else if (kind === WheelInput.Kind.touchpad) {
@@ -146,9 +161,7 @@ Flickable {
                     momentum = 0;
                 }
 
-                if (flickable.flicking) {
-                    flickable.cancelFlick();
-                }
+                scrollController.stop();
 
                 flickable._scrollTo(flickable._axisPos() - delta);
             }
@@ -197,12 +210,72 @@ Flickable {
         wheelHandler.handleWheel(event);
     }
 
+    function _handlePointerPress() {
+        scrollController.interrupt();
+        if (momentumAnim.running) {
+            momentumAnim.running = false;
+            momentumVelocity = 0;
+            wheelHandler.momentum = 0;
+            wheelHandler.velocitySamples = [];
+            isMomentumActive = false;
+        }
+    }
+
+    onDraggingChanged: {
+        if (dragging)
+            scrollController.beginTrack(Date.now());
+        else
+            scrollController.endTrack(Date.now());
+    }
+
+    onContentXChanged: {
+        if (dragging)
+            scrollController.track(Date.now());
+    }
+
+    onContentYChanged: {
+        if (dragging)
+            scrollController.track(Date.now());
+    }
+
+    onFlickStarted: {
+        if (!scrollController.inertiaActive && !scrollController.reboundActive)
+            scrollController.adoptFlick(horizontalVelocity, verticalVelocity, Date.now());
+        cancelFlick();
+    }
+
+    TapHandler {
+        id: stopMotionTap
+        target: null
+        enabled: scrollController.interruptible || momentumAnim.running
+        onPressedChanged: {
+            if (pressed)
+                flickable._handlePointerPress();
+        }
+    }
+
+    Connections {
+        target: scrollController
+        function onBusyChanged() {
+            if (scrollController.busy) {
+                flickable._bar._scrollBarActive = true;
+                flickable._bar.hideTimer.stop();
+                flickable.isMomentumActive = true;
+            } else {
+                flickable.isMomentumActive = momentumAnim.running;
+                if (!flickable.isMomentumActive)
+                    flickable._bar.hideTimer.restart();
+            }
+        }
+    }
+
     function forwardWheelEnd() {
         wheelHandler.release();
     }
 
     function stopMomentum() {
         cancelFlick();
+        scrollController.stop();
         momentumAnim.running = false;
         isMomentumActive = false;
         momentumVelocity = 0;
@@ -264,4 +337,20 @@ Flickable {
         targetFlickable: flickable
         allowed: flickable.showScrollBar && flickable.horizontal
     }
+    Connections {
+        target: vbar
+        function onPressedChanged() {
+            if (vbar.pressed)
+                scrollController.stop();
+        }
+    }
+
+    Connections {
+        target: hbar
+        function onPressedChanged() {
+            if (hbar.pressed)
+                scrollController.stop();
+        }
+    }
+
 }

@@ -18,7 +18,8 @@ Item {
     y: cutting ? view.fadeLength : 0
     width: view.clip ? view.width : view.width * 3
     height: (view.clip ? view.height : view.height * 2) - y
-    clip: cutting
+    // Preallocate only where the view already clips; unclipped views may paint past the top.
+    clip: cutting || (view.clip && view.fadeEdges && Style.scrollShadowsEnabled)
     // Declared inside the view, it starts out in the content it is about to take
     onParentChanged: {
         if (parent === view)

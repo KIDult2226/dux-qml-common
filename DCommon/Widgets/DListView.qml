@@ -18,16 +18,24 @@ ListView {
     // Space at the view's top that the fade or something drawn over it covers
     property real revealInsetTop: fadeInset
 
+    DScrollController {
+        id: scrollController
+        view: listView
+        reduceMotion: Style.reduceMotion
+    }
+
     function revealRange(top, bottom) {
-        contentY = Reveal.contentYFor(listView, top, bottom, revealInsetTop);
+        scrollController.scrollToY(Reveal.contentYFor(listView, top, bottom, revealInsetTop), true);
     }
 
     function resetScroll() {
+        scrollController.stop();
         savedY = originY;
         contentY = originY;
     }
 
     function revealIndex(index) {
+        scrollController.stop();
         positionViewAtIndex(index, ListView.Contain);
         const item = itemAtIndex(index);
         if (!item)
@@ -154,10 +162,22 @@ ListView {
 
     flickDeceleration: Scroll.flickDeceleration
     maximumFlickVelocity: Scroll.maximumFlickVelocity
-    boundsBehavior: Flickable.StopAtBounds
+    boundsBehavior: Flickable.DragOverBounds
     boundsMovement: Flickable.FollowBoundsBehavior
     pressDelay: 0
+    synchronousDrag: true
+    // Raw drag keeps Flickable's own overscroll coordinates; the controller maps
+    // them through StretchEdgeEffect and applies the damped offset here.
+    property Translate _overscrollTranslate: Translate {
+        x: scrollController.visualOffsetX
+        y: scrollController.visualOffsetY
+    }
+    // DEdgeFadeGeometry samples contentItem with mapFromItem, which includes this
+    // transform; these properties re-evaluate its binding while it animates.
+    readonly property real overscrollOffsetX: scrollController.visualOffsetX
+    readonly property real overscrollOffsetY: scrollController.visualOffsetY
     flickableDirection: Flickable.VerticalFlick
+    Component.onCompleted: contentItem.transform = [_overscrollTranslate]
 
     // A released delegate keeps painting at its old spot until deleteLater runs; Qt marks it with index -1.
     // itemAtIndex is not a safe test: the view only remaps it at its window's next polish.
@@ -210,15 +230,19 @@ ListView {
         vbar.hideTimer.stop();
     }
     onMovementEnded: {
+        if (scrollController.busy)
+            return;
         isUserScrolling = false;
         vbar.hideTimer.restart();
     }
 
     onContentYChanged: {
         if (!justChanged && isUserScrolling) {
-            savedY = contentY;
+            savedY = Math.max(originY, Math.min(maximumContentY, contentY));
         }
         justChanged = false;
+        if (dragging)
+            scrollController.track(Date.now());
     }
 
     property real _lastOriginY: 0
@@ -253,8 +277,10 @@ ListView {
 
     function stopMomentum() {
         cancelFlick();
+        scrollController.stop();
         momentumAnim.running = false;
         isMomentumActive = false;
+        isUserScrolling = false;
         momentumVelocity = 0;
         wheelHandler.momentum = 0;
         wheelHandler.velocitySamples = [];
@@ -266,6 +292,62 @@ ListView {
             selectionReady.restart();
         justChanged = true;
         contentY = savedY;
+    }
+
+    function _handlePointerPress() {
+        scrollController.interrupt();
+        if (momentumAnim.running) {
+            momentumAnim.running = false;
+            momentumVelocity = 0;
+            wheelHandler.momentum = 0;
+            wheelHandler.velocitySamples = [];
+            isMomentumActive = false;
+        }
+    }
+
+    onDraggingChanged: {
+        if (dragging)
+            scrollController.beginTrack(Date.now());
+        else
+            scrollController.endTrack(Date.now());
+    }
+
+    onContentXChanged: {
+        if (dragging)
+            scrollController.track(Date.now());
+    }
+
+    onFlickStarted: {
+        if (!scrollController.inertiaActive && !scrollController.reboundActive)
+            scrollController.adoptFlick(horizontalVelocity, verticalVelocity, Date.now());
+        cancelFlick();
+    }
+
+    TapHandler {
+        id: stopMotionTap
+        target: null
+        enabled: scrollController.interruptible || momentumAnim.running
+        onPressedChanged: {
+            if (pressed)
+                listView._handlePointerPress();
+        }
+    }
+
+    Connections {
+        target: scrollController
+        function onBusyChanged() {
+            if (scrollController.busy) {
+                listView.isUserScrolling = true;
+                listView.isMomentumActive = true;
+                vbar._scrollBarActive = true;
+                vbar.hideTimer.stop();
+            } else {
+                listView.isUserScrolling = false;
+                listView.isMomentumActive = momentumAnim.running;
+                if (!listView.isMomentumActive)
+                    vbar.hideTimer.restart();
+            }
+        }
     }
 
     WheelHandler {
@@ -291,6 +373,7 @@ ListView {
                 event.accepted = true;
                 return;
             }
+            scrollController.stop();
             isUserScrolling = true;
             vbar._scrollBarActive = true;
             vbar.hideTimer.restart();
@@ -316,9 +399,7 @@ ListView {
                 const maxY = listView.maximumContentY;
                 newY = Math.max(listView.originY, Math.min(maxY, newY));
 
-                if (listView.flicking) {
-                    listView.cancelFlick();
-                }
+                scrollController.stop();
 
                 listView.contentY = newY;
                 savedY = newY;
@@ -335,9 +416,7 @@ ListView {
                 const maxY = listView.maximumContentY;
                 newY = Math.max(listView.originY, Math.min(maxY, newY));
 
-                if (listView.flicking) {
-                    listView.cancelFlick();
-                }
+                scrollController.stop();
 
                 listView.contentY = newY;
                 savedY = newY;
@@ -366,9 +445,7 @@ ListView {
                 const maxY = listView.maximumContentY;
                 newY = Math.max(listView.originY, Math.min(maxY, newY));
 
-                if (listView.flicking) {
-                    listView.cancelFlick();
-                }
+                scrollController.stop();
 
                 listView.contentY = newY;
                 savedY = newY;
@@ -439,4 +516,12 @@ ListView {
         allowed: listView.showScrollBar
         topMargin: listView.scrollBarTopMargin
     }
+    Connections {
+        target: vbar
+        function onPressedChanged() {
+            if (vbar.pressed)
+                scrollController.stop();
+        }
+    }
+
 }

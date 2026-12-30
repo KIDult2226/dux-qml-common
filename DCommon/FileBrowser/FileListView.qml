@@ -77,17 +77,30 @@ DListView {
     clip: true
     contentWidth: rowWidth
     sidewaysTarget: list
+    interactive: renamingPath === ""
     flickableDirection: rowWidth > width ? Flickable.HorizontalAndVerticalFlick : Flickable.VerticalFlick
     keyNavigationEnabled: false
     activeFocusOnTab: false
     spacing: Style.groupedListGap
-    cacheBuffer: Math.max(0, height)
+    cacheBuffer: Math.max(0, Math.ceil(height))
     currentIndex: -1
-    reuseItems: false
+    reuseItems: true
     add: null
 
     delegate: FileRow {
         view: list
+        ListView.onPooled: poolGesture()
+        ListView.onReused: visible = true
+    }
+
+    WheelHandler {
+        enabled: list.wheelEnabled && !list.interactive && list.sidewaysTarget === list
+        orientation: Qt.Horizontal
+        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+        onWheel: event => {
+            if (event.angleDelta.y === 0 && event.pixelDelta.y === 0)
+                list.scrollSideways(event);
+        }
     }
 
     ScrollBar.horizontal: DHorizontalScrollbar {

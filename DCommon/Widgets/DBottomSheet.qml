@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Window
 import qs.DCommon.Common
+import "ScrollConstants.js" as Scroll
 
 FocusScope {
     id: root
@@ -30,8 +31,35 @@ FocusScope {
     readonly property real focusPadding: Style.focusRingOffset + Style.focusRingWidth
     readonly property bool animationsEnabled: !Style.reduceMotion
     property real progress: opened ? 1 : 0
-    property real dragOffset: 0
+    property real dragOffset: motion.value
     property bool backwardsFocus: false
+    property var _dragSamples: []
+    readonly property var _sheetSpring: Style.springPreset("defaultSpatial")
+
+    function _clearDragSamples() {
+        _dragSamples = [];
+    }
+
+    function _sampleDrag(value) {
+        const now = Date.now();
+        const samples = _dragSamples.filter(sample => now - sample.time < Scroll.velocitySampleWindowMs);
+        samples.push({
+            "value": value,
+            "time": now
+        });
+        _dragSamples = samples;
+    }
+
+    function _dragVelocity() {
+        const now = Date.now();
+        const samples = _dragSamples.filter(sample => now - sample.time < Scroll.velocitySampleWindowMs);
+        if (samples.length < 2)
+            return 0;
+        const oldest = samples[0];
+        const newest = samples[samples.length - 1];
+        const span = newest.time - oldest.time;
+        return span > 0 ? (newest.value - oldest.value) / span * 1000 : 0;
+    }
     property Item savedFocusItem: null
 
     signal dismissRequested
@@ -51,7 +79,8 @@ FocusScope {
             return;
         }
         savedFocusItem = root.Window.window?.activeFocusItem ?? null;
-        dragOffset = 0;
+        motion.snapTo(0);
+        root._clearDragSamples();
         scroll.contentY = 0;
         focusTimer.restart();
     }
@@ -148,19 +177,22 @@ FocusScope {
     }
 
     onActiveChanged: {
-        if (!active)
-            dragOffset = 0;
-    }
-
-    Behavior on dragOffset {
-        enabled: root.animationsEnabled && root.opened && !handleDrag.active
-        DAnim {
-            duration: Style.expressiveDurations.expressiveDefaultSpatial
-            easing.bezierCurve: Style.expressiveCurves.expressiveDefaultSpatial
+        if (!active) {
+            motion.snapTo(0);
+            root._clearDragSamples();
         }
     }
 
     data: [
+        SpringMotion {
+            id: motion
+            enabled: root.animationsEnabled
+            stiffness: root._sheetSpring.stiffness
+            damping: root._sheetSpring.damping
+            mass: root._sheetSpring.mass
+            positionEpsilon: 0.5
+            velocityEpsilon: 1
+        },
         Timer {
             id: containFocusTimer
             interval: 0
@@ -256,22 +288,38 @@ FocusScope {
                     id: handleDrag
                     target: null
                     xAxis.enabled: false
+                    onActiveChanged: {
+                        if (active) {
+                            root._clearDragSamples();
+                            root._sampleDrag(root.dragOffset);
+                        }
+                    }
                     onCentroidChanged: {
                         if (!active)
                             return;
-                        root.dragOffset = Math.max(0, Math.min(surface.height, centroid.scenePosition.y - centroid.scenePressPosition.y));
+                        const offset = Math.max(0, Math.min(surface.height, centroid.scenePosition.y - centroid.scenePressPosition.y));
+                        motion.snapTo(offset);
+                        root._sampleDrag(offset);
                     }
                     onGrabChanged: (transition, point) => {
+                        const velocity = root._dragVelocity();
+                        const threshold = Math.min(Style.minimumTouchTargetSize, surface.height / 3);
                         switch (transition) {
                         case PointerDevice.UngrabExclusive:
-                            if (root.dragOffset >= Math.min(Style.minimumTouchTargetSize, surface.height / 3))
+                            if (root.dragOffset >= threshold)
                                 root.requestDismiss();
-                            if (root.opened)
-                                root.dragOffset = 0;
+                            if (root.opened) {
+                                if (root.dragOffset >= threshold)
+                                    motion.snapTo(0);
+                                else
+                                    motion.retargetWithVelocity(0, velocity);
+                            }
+                            root._clearDragSamples();
                             return;
                         case PointerDevice.CancelGrabExclusive:
                             if (root.opened)
-                                root.dragOffset = 0;
+                                motion.retargetWithVelocity(0, velocity);
+                            root._clearDragSamples();
                             return;
                         }
                     }

@@ -53,6 +53,25 @@ QtObject {
             _running = true;
     }
 
+    // Carries a gesture's release velocity into the spring instead of starting from rest.
+    function retargetWithVelocity(v, initialVelocity) {
+        if (!enabled || effectiveReducedMotion) {
+            snapTo(v);
+            return;
+        }
+        if (!Number.isFinite(initialVelocity))
+            initialVelocity = 0;
+        if (target === v && !_running && Math.abs(initialVelocity) <= velocityEpsilon && Math.abs(value - v) <= positionEpsilon)
+            return;
+        target = v;
+        velocity = initialVelocity;
+        const tau = timeConstantMs;
+        const distance = Math.max(Math.abs(target - value), Math.abs(initialVelocity) * tau / 1000);
+        settleDurationMs = tau > 0 ? Math.round(Math.max(tau * 3, tau * Math.log(Math.max(distance, positionEpsilon) / positionEpsilon))) : 0;
+        if (!isSettled())
+            _running = true;
+    }
+
     function advance(rawFrameTime) {
         if (!enabled || !_running || effectiveReducedMotion)
             return;

@@ -100,6 +100,7 @@ DGridView {
     }
 
     clip: true
+    interactive: renamingPath === ""
     keyNavigationEnabled: false
     activeFocusOnTab: false
     cellWidth: {
@@ -112,9 +113,9 @@ DGridView {
         return target + (start - target) * resizeOffsets.y / span;
     }
     cellHeight: iconSize + labelLineHeight * 3 + FileBrowserMetrics.gridTileVerticalPadding * 2 + FileBrowserMetrics.gridNameSpacing * 2
-    cacheBuffer: Math.max(0, height)
+    cacheBuffer: Math.max(0, Math.ceil(height))
     currentIndex: -1
-    reuseItems: false
+    reuseItems: true
 
     FontMetrics {
         id: labelMetrics
@@ -136,5 +137,7 @@ DGridView {
 
     delegate: FileTile {
         view: grid
+        GridView.onPooled: poolGesture()
+        GridView.onReused: visible = true
     }
 }
