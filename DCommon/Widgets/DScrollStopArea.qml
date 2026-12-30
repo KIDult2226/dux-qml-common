@@ -12,6 +12,9 @@ MouseArea {
     property bool _stopping: false
     readonly property bool active: _stopping || extraMotion || (scrollController?.interruptible ?? false)
 
+    // The guard covers the viewport. Parenting it to contentItem would make its
+    // visibility affect scrollbar placement and move the hit area on scroll.
+    parent: root.view
     anchors.fill: parent
     z: 1000
     visible: active
