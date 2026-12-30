@@ -59,6 +59,8 @@ GridView {
     }
 
     function _handlePointerPress() {
+        if (flicking)
+            cancelFlick();
         if (momentumAnim.running) {
             momentumAnim.running = false;
             isMomentumActive = false;
@@ -234,7 +236,7 @@ GridView {
 
     DScrollStopArea {
         view: gridView
-        extraMotion: momentumAnim.running
+        extraMotion: momentumAnim.running || (gridView.flicking && !gridView.dragging)
     }
 
     DTopFade {

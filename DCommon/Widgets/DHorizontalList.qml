@@ -23,6 +23,11 @@ ListView {
         return null;
     }
 
+    function _handlePointerPress() {
+        if (flicking)
+            cancelFlick();
+    }
+
     orientation: ListView.Horizontal
     flickableDirection: Flickable.HorizontalFlick
     boundsBehavior: Flickable.StopAtBounds
@@ -57,6 +62,11 @@ ListView {
             forwardedTo[root.forwardName + "End"]?.();
             forwardedTo = null;
         }
+    }
+
+    DScrollStopArea {
+        view: root
+        extraMotion: root.flicking && !root.dragging
     }
 
     ScrollBar.horizontal: DHorizontalScrollbar {

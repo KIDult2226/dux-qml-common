@@ -29,10 +29,25 @@ test("DFlickable and DListView feed and replace Flickable inertia", () => {
         assert.match(source, /scrollController\.endTrack\(/, file);
         assert.match(source, /onContentYChanged:[\s\S]*scrollController\.track\(/, file);
         assert.match(source, /onFlickStarted:[\s\S]*cancelFlick\(\)/, file);
-        assert.match(source, /TapHandler\s*\{[\s\S]*scrollController\.interruptible/, file);
+        assert.match(source, /DScrollStopArea\s*\{[\s\S]*scrollController:\s*scrollController/, file);
         assert.match(source, /scrollController\.stop\(\)/, file);
         assert.doesNotMatch(source, /if \((listView|flickable)\.flicking\)/, file);
     }
+});
+
+test("DGridView, DHorizontalList, and FileItemSurface guard against scroll-stop clicks", () => {
+    for (const file of ["DCommon/Widgets/DGridView.qml", "DCommon/Widgets/DHorizontalList.qml"]) {
+        const source = read(file);
+        assert.match(source, /DScrollStopArea\s*\{[\s\S]*flicking/, file);
+        assert.match(source, /cancelFlick\(\)/, file);
+    }
+    const item = read("DCommon/FileBrowser/FileItemSurface.qml");
+    assert.match(item, /onTapped:[\s\S]*surface\.view\?\.dragging \|\| surface\.view\?\.flicking \|\| surface\.view\?\.isMomentumActive/);
+    assert.match(item, /onLongPressed:[\s\S]*surface\.view\?\.dragging \|\| surface\.view\?\.flicking \|\| surface\.view\?\.isMomentumActive/);
+    assert.match(read("DCommon/Widgets/DScrollStopArea.qml"), /preventStealing:\s*false/);
+    const settingsRow = read("DCommon/Settings/SettingsRow.qml");
+    assert.match(settingsRow, /onReleased:\s*ripple\.release\(\)/);
+    assert.match(settingsRow, /onCanceled:\s*ripple\.stop\(\)/);
 });
 
 test("scroll controller is referenced by id, never as an item property", () => {

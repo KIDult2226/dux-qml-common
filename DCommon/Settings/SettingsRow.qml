@@ -257,6 +257,8 @@ T.Control {
                             ripple.trigger(pressX, pressY);
                         }
                     }
+                    onReleased: ripple.release()
+                    onCanceled: ripple.stop()
                     onClicked: root.clicked(false)
                 }
             }

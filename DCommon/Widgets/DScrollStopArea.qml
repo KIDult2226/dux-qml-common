@@ -17,7 +17,7 @@ MouseArea {
     visible: active
     enabled: active
     acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
-    preventStealing: true
+    preventStealing: false
 
     onPressed: {
         _stopping = true;

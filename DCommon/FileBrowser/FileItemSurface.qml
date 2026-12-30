@@ -239,9 +239,16 @@ StyledButton {
                 surface.touchLastY = point.position.y;
             }
 
-            onCanceled: surface.finishTouchGesture()
+            onCanceled: {
+                rowState.endPress();
+                surface.finishTouchGesture();
+            }
 
             onTapped: (point, button) => {
+                if (surface.view?.dragging || surface.view?.flicking || surface.view?.isMomentumActive) {
+                    longPressConsumed = false;
+                    return;
+                }
                 if (surface.view?.suppressTouchTap) {
                     longPressConsumed = false;
                     return;
@@ -269,6 +276,8 @@ StyledButton {
             }
 
             onLongPressed: {
+                if (surface.view?.dragging || surface.view?.flicking || surface.view?.isMomentumActive)
+                    return;
                 longPressConsumed = true;
                 // Long press enters touch-selection mode and arms the drag
                 // preview; the item menu is opened later by a two-finger tap
