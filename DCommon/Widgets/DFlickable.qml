@@ -57,11 +57,18 @@ Flickable {
 
     flickDeceleration: Scroll.flickDeceleration
     maximumFlickVelocity: Scroll.maximumFlickVelocity
-    boundsBehavior: Flickable.StopAtBounds
+    boundsBehavior: Flickable.DragOverBounds
     boundsMovement: Flickable.FollowBoundsBehavior
     pressDelay: 0
     synchronousDrag: true
+    // Raw drag keeps Flickable's own overscroll coordinates; the controller maps
+    // them through StretchEdgeEffect and applies the damped offset here.
+    property Translate _overscrollTranslate: Translate {
+        x: scrollController.visualOffsetX
+        y: scrollController.visualOffsetY
+    }
     flickableDirection: horizontal ? Flickable.HorizontalFlick : Flickable.VerticalFlick
+    Component.onCompleted: contentItem.transform = [_overscrollTranslate]
 
     WheelHandler {
         id: wheelHandler
@@ -228,7 +235,7 @@ Flickable {
     }
 
     onFlickStarted: {
-        if (!scrollController.inertiaActive)
+        if (!scrollController.inertiaActive && !scrollController.reboundActive)
             scrollController.adoptFlick(horizontalVelocity, verticalVelocity, Date.now());
         cancelFlick();
     }

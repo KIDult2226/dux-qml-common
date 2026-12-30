@@ -162,11 +162,18 @@ ListView {
 
     flickDeceleration: Scroll.flickDeceleration
     maximumFlickVelocity: Scroll.maximumFlickVelocity
-    boundsBehavior: Flickable.StopAtBounds
+    boundsBehavior: Flickable.DragOverBounds
     boundsMovement: Flickable.FollowBoundsBehavior
     pressDelay: 0
     synchronousDrag: true
+    // Raw drag keeps Flickable's own overscroll coordinates; the controller maps
+    // them through StretchEdgeEffect and applies the damped offset here.
+    property Translate _overscrollTranslate: Translate {
+        x: scrollController.visualOffsetX
+        y: scrollController.visualOffsetY
+    }
     flickableDirection: Flickable.VerticalFlick
+    Component.onCompleted: contentItem.transform = [_overscrollTranslate]
 
     // A released delegate keeps painting at its old spot until deleteLater runs; Qt marks it with index -1.
     // itemAtIndex is not a safe test: the view only remaps it at its window's next polish.
@@ -227,7 +234,7 @@ ListView {
 
     onContentYChanged: {
         if (!justChanged && isUserScrolling) {
-            savedY = contentY;
+            savedY = Math.max(originY, Math.min(maximumContentY, contentY));
         }
         justChanged = false;
         if (dragging)
@@ -307,7 +314,7 @@ ListView {
     }
 
     onFlickStarted: {
-        if (!scrollController.inertiaActive)
+        if (!scrollController.inertiaActive && !scrollController.reboundActive)
             scrollController.adoptFlick(horizontalVelocity, verticalVelocity, Date.now());
         cancelFlick();
     }
