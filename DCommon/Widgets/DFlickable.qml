@@ -244,14 +244,10 @@ Flickable {
         cancelFlick();
     }
 
-    TapHandler {
-        id: stopMotionTap
-        target: null
-        enabled: scrollController.interruptible || momentumAnim.running
-        onPressedChanged: {
-            if (pressed)
-                flickable._handlePointerPress();
-        }
+    DScrollStopArea {
+        view: flickable
+        scrollController: scrollController
+        extraMotion: momentumAnim.running
     }
 
     Connections {

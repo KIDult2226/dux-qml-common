@@ -58,6 +58,16 @@ GridView {
         contentY = originY;
     }
 
+    function _handlePointerPress() {
+        if (momentumAnim.running) {
+            momentumAnim.running = false;
+            isMomentumActive = false;
+            momentumVelocity = 0;
+            wheelHandler.momentum = 0;
+            wheelHandler.velocitySamples = [];
+        }
+    }
+
     function forwardWheel(event) {
         if (!wheelEnabled)
             return;
@@ -220,6 +230,11 @@ GridView {
                 momentumVelocity = 0;
             }
         }
+    }
+
+    DScrollStopArea {
+        view: gridView
+        extraMotion: momentumAnim.running
     }
 
     DTopFade {

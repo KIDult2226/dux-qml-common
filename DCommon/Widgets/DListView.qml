@@ -323,14 +323,10 @@ ListView {
         cancelFlick();
     }
 
-    TapHandler {
-        id: stopMotionTap
-        target: null
-        enabled: scrollController.interruptible || momentumAnim.running
-        onPressedChanged: {
-            if (pressed)
-                listView._handlePointerPress();
-        }
+    DScrollStopArea {
+        view: listView
+        scrollController: scrollController
+        extraMotion: momentumAnim.running
     }
 
     Connections {
